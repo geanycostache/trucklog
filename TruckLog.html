@@ -1,0 +1,1608 @@
+<!DOCTYPE html>  
+<html lang="ro" class="dark">  
+<head>  
+  <meta charset="UTF-8" />  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />  
+  <meta name="apple-mobile-web-app-capable" content="yes" />  
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />  
+  <meta name="apple-mobile-web-app-title" content="TruckLog RO" />  
+  <meta name="theme-color" content="#0f172a" />  
+  <title>TruckLog RO — Pontaj, Curse &amp; Apple Calendar</title>  
+  
+  <!-- Tailwind CSS -->  
+  <script src="https://cdn.tailwindcss.com"></script>  
+  <!-- Font Inter -->  
+  <link rel="preconnect" href="https://fonts.googleapis.com" />  
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />  
+  
+  <script>  
+    tailwind.config = {  
+      darkMode: 'class',  
+      theme: {  
+        extend: {  
+          fontFamily: {  
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],  
+            mono: ['JetBrains Mono', 'monospace'],  
+          },  
+        },  
+      },  
+    };  
+  </script>  
+  
+  <style>  
+    /* iOS Safe Area & Smooth Touch Utilities */  
+    :root {  
+      --sat: env(safe-area-inset-top, 0px);  
+      --sab: env(safe-area-inset-bottom, 0px);  
+    }  
+  
+    body {  
+      padding-top: var(--sat);  
+      padding-bottom: calc(84px + var(--sab));  
+      -webkit-tap-highlight-color: transparent;  
+      overscroll-behavior-y: none;  
+    }  
+  
+    .bottom-nav {  
+      padding-bottom: max(10px, var(--sab));  
+    }  
+  
+    /* Custom subtle scrollbar */  
+    ::-webkit-scrollbar {  
+      width: 4px;  
+      height: 4px;  
+    }  
+    ::-webkit-scrollbar-thumb {  
+      background: rgba(148, 163, 184, 0.35);  
+      border-radius: 9999px;  
+    }  
+  
+    @keyframes pulseRing {  
+      0% { transform: scale(0.95); opacity: 0.7; }  
+      70% { transform: scale(1.06); opacity: 0; }  
+      100% { transform: scale(0.95); opacity: 0; }  
+    }  
+    .pulse-ring {  
+      animation: pulseRing 2s infinite;  
+    }  
+  </style>  
+</head>  
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-blue-500 selection:text-white transition-colors duration-200">  
+  
+  <!-- Toast Notification Banner (iOS Dynamic Island Style) -->  
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none transition-all duration-300 opacity-0 -translate-y-4">  
+    <div id="toast-box" class="bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700/70 flex items-center gap-3">  
+      <span id="toast-icon" class="text-emerald-400 shrink-0"></span>  
+      <p id="toast-message" class="text-sm font-medium leading-snug"></p>  
+    </div>  
+  </div>  
+  
+  <!-- Top Header -->  
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-3">  
+    <div class="max-w-lg mx-auto flex items-center justify-between">  
+      <div class="flex items-center gap-2.5">  
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">  
+          <!-- Truck SVG Icon -->  
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />  
+          </svg>  
+        </div>  
+        <div>  
+          <h1 class="text-base font-extrabold tracking-tight leading-none">TruckLog <span class="text-blue-600 dark:text-blue-400">RO</span></h1>  
+          <p id="header-date" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 capitalize">Se încarcă data...</p>  
+        </div>  
+      </div>  
+  
+      <div class="flex items-center gap-2">  
+        <!-- Live Clock Pill -->  
+        <div class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold text-slate-800 dark:text-slate-200" id="header-clock">  
+          00:00:00  
+        </div>  
+        <!-- Theme Toggle (Cab Night / Day Mode) -->  
+        <button onclick="toggleTheme()" aria-label="Schimbă tema" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 active:scale-95 transition">  
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />  
+          </svg>  
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />  
+          </svg>  
+        </button>  
+      </div>  
+    </div>  
+  </header>  
+  
+  <!-- Main App Container -->  
+  <main class="max-w-lg mx-auto px-4 pt-3 space-y-4">  
+  
+    <!-- iPhone Home Screen Installation Banner (Collapsible) -->  
+    <div id="ios-install-banner" class="bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-2xl p-3 flex items-start justify-between gap-3">  
+      <div class="flex items-start gap-2.5">  
+        <div class="p-1.5 rounded-lg bg-blue-600 text-white mt-0.5 shrink-0">  
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />  
+          </svg>  
+        </div>  
+        <div class="text-xs text-blue-950 dark:text-blue-200 leading-relaxed">  
+          <span class="font-bold">Instalează pe iPhone:</span> În Safari, apasă butonul <span class="font-semibold">Share (Partajează)</span> <span class="inline-block px-1 bg-blue-200/70 dark:bg-blue-900 rounded">⍐</span> apoi <span class="font-semibold">„Add to Home Screen”</span>.  
+        </div>  
+      </div>  
+      <button onclick="dismissInstallBanner()" class="text-blue-600 dark:text-blue-400 p-1 hover:opacity-75" aria-label="Închide">  
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />  
+        </svg>  
+      </button>  
+    </div>  
+  
+    <!-- =================================================================== -->  
+    <!-- TAB 1: PONTAJ (SHIFT & TIME TRACKING)                               -->  
+    <!-- =================================================================== -->  
+    <section id="tab-pontaj" class="tab-section space-y-4">  
+  
+      <!-- Active Shift / Start-Stop Hero Card -->  
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 relative overflow-hidden">  
+        <div class="flex items-center justify-between mb-3">  
+          <span id="shift-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">  
+            <span id="shift-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>  
+            <span id="shift-status-text">PROGRAM OPRIT</span>  
+          </span>  
+          <span id="shift-day-type-pill" class="text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full">  
+            Zi Lucrătoare  
+          </span>  
+        </div>  
+  
+        <!-- Timer Display -->  
+        <div class="text-center my-4">  
+          <p class="text-xs uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500">Durată Program Activ</p>  
+          <div id="active-timer" class="font-mono text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-1">  
+            00:00:00  
+          </div>  
+          <p id="active-start-info" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">  
+            Apasă START când introduci cardul / începi tura  
+          </p>  
+        </div>  
+  
+        <!-- Tachograph Amplitude Progress Bar (9h / 13h / 15h awareness) -->  
+        <div class="mb-5">  
+          <div class="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">  
+            <span>Amplitudine program</span>  
+            <span id="amplitude-label">0.0h / 13h (Max 15h)</span>  
+          </div>  
+          <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">  
+            <div id="amplitude-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>  
+          </div>  
+        </div>  
+  
+        <!-- Quick Shift Context Inputs -->  
+        <div class="grid grid-cols-2 gap-2.5 mb-4">  
+          <div>  
+            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Loc Plecare / Început</label>  
+            <input type="text" id="shift-start-loc" list="saved-places-datalist" placeholder="Ex: Arad / Depozit" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />  
+          </div>  
+          <div>  
+            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Loc Oprire / Final</label>  
+            <input type="text" id="shift-end-loc" list="saved-places-datalist" placeholder="Ex: München / Autohof" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />  
+          </div>  
+          <div>  
+            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Pauză Totală (min)</label>  
+            <input type="number" id="shift-break-min" value="45" min="0" max="600" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />  
+          </div>  
+          <div>  
+            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Tip Zi Pontaj</label>  
+            <select id="shift-type-select" onchange="updateDayTypeBadge()" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">  
+              <option value="lucratoare">Zi Lucrătoare (L-V)</option>  
+              <option value="weekend">Weekend / Sărbătoare</option>  
+              <option value="disponibilitate">Disponibilitate / Așteptare</option>  
+            </select>  
+          </div>  
+        </div>  
+  
+        <!-- Primary START / STOP Button -->  
+        <button id="btn-toggle-shift" onclick="handleToggleShift()" class="w-full py-4 rounded-2xl font-extrabold text-base tracking-wide text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-600/25 active:scale-[0.98] transition flex items-center justify-center gap-2.5">  
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">  
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />  
+          </svg>  
+          <span>START PROGRAM DE LUCRU</span>  
+        </button>  
+  
+        <!-- Manual Entry Toggle Link -->  
+        <div class="mt-3 text-center">  
+          <button onclick="toggleManualShiftModal()" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">  
+            + Adaugă manual un program trecut (ai uitat să pornești?)  
+          </button>  
+        </div>  
+      </div>  
+  
+      <!-- Recent Shifts History -->  
+      <div class="space-y-2.5">  
+        <div class="flex items-center justify-between px-1">  
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Istoric Programe Recente</h2>  
+          <span id="shifts-count-badge" class="text-xs font-semibold text-slate-500 dark:text-slate-400">0 ture</span>  
+        </div>  
+        <div id="shifts-list" class="space-y-2.5">  
+          <!-- Populated dynamically via JS -->  
+        </div>  
+      </div>  
+    </section>  
+  
+    <!-- =================================================================== -->  
+    <!-- TAB 2: CURSE / RAMPE (LOADING & UNLOADING STOPS)                    -->  
+    <!-- =================================================================== -->  
+    <section id="tab-curse" class="tab-section hidden space-y-4">  
+  
+      <!-- Add Loading / Unloading Form Card -->  
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800">  
+        <div class="flex items-center justify-between mb-3">  
+          <h2 class="text-base font-extrabold">Înregistrează Încărcare / Descărcare</h2>  
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400">Sync Calendar</span>  
+        </div>  
+  
+        <form id="stop-form" onsubmit="handleSaveStop(event)" class="space-y-3">  
+          <!-- Segmented Control: Încărcare vs Descărcare -->  
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl">  
+            <label class="cursor-pointer">  
+              <input type="radio" name="stopType" value="incarcare" checked class="peer sr-only" />  
+              <div class="py-2.5 text-center rounded-xl text-sm font-bold text-slate-600 dark:text-slate-400 peer-checked:bg-blue-600 peer-checked:text-white shadow-sm transition">  
+                ⬆️ ÎNCĂRCARE  
+              </div>  
+            </label>  
+            <label class="cursor-pointer">  
+              <input type="radio" name="stopType" value="descarcare" class="peer sr-only" />  
+              <div class="py-2.5 text-center rounded-xl text-sm font-bold text-slate-600 dark:text-slate-400 peer-checked:bg-amber-600 peer-checked:text-white shadow-sm transition">  
+                ⬇️ DESCĂRCARE  
+              </div>  
+            </label>  
+          </div>  
+  
+          <!-- Company Name with Autocomplete -->  
+          <div>  
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Firmă / Depozit *</label>  
+            <input type="text" id="stop-company" list="saved-places-datalist" required oninput="autofillPlaceDetails(this.value)" placeholder="Scrie numele firmei sau alege din agendă..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />  
+          </div>  
+  
+          <!-- Address / City / Coordinates -->  
+          <div>  
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Adresă / Oraș / Coordonate GPS</label>  
+            <input type="text" id="stop-address" placeholder="Ex: Industriestraße 14, Nürnberg" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />  
+          </div>  
+  
+          <!-- Date & Time Row -->  
+          <div class="grid grid-cols-2 gap-2.5">  
+            <div>  
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Data *</label>  
+              <input type="date" id="stop-date" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />  
+            </div>  
+            <div>  
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Ora Sosire / Programată *</label>  
+              <input type="time" id="stop-time" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />  
+            </div>  
+          </div>  
+  
+          <!-- CMR / Reference & Ramp Notes -->  
+          <div class="grid grid-cols-2 gap-2.5">  
+            <div>  
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nr. Referință / CMR</label>  
+              <input type="text" id="stop-ref" placeholder="Ex: REF-88412" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />  
+            </div>  
+            <div>  
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Rampă / Cod Poartă</label>  
+              <input type="text" id="stop-notes" placeholder="Ex: Rampa 4, Cod #1290" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />  
+            </div>  
+          </div>  
+  
+          <!-- Save & Sync Checkbox -->  
+          <label class="flex items-center gap-2.5 pt-1 cursor-pointer select-none">  
+            <input type="checkbox" id="stop-auto-ics" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />  
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Deschide imediat în Apple Calendar (.ics) după salvare</span>  
+          </label>  
+  
+          <button type="submit" class="w-full py-3.5 rounded-2xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-md shadow-blue-600/20 active:scale-[0.98] transition">  
+            Salvează Punctul de Lucru  
+          </button>  
+        </form>  
+      </div>  
+  
+      <!-- Stops List -->  
+      <div class="space-y-2.5">  
+        <div class="flex items-center justify-between px-1">  
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Încărcări &amp; Descărcări Înregistrate</h2>  
+          <span id="stops-count-badge" class="text-xs font-semibold text-slate-500 dark:text-slate-400">0 opriri</span>  
+        </div>  
+        <div id="stops-list" class="space-y-2.5">  
+          <!-- Populated dynamically via JS -->  
+        </div>  
+      </div>  
+    </section>  
+  
+    <!-- =================================================================== -->  
+    <!-- TAB 3: RAPORT ZILE (WORKING DAYS & MONTHLY CALENDAR)                -->  
+    <!-- =================================================================== -->  
+    <section id="tab-raport" class="tab-section hidden space-y-4">  
+  
+      <!-- Month Navigator -->  
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">  
+        <button onclick="changeReportMonth(-1)" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition" aria-label="Luna anterioară">  
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">  
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />  
+          </svg>  
+        </button>  
+        <div class="text-center">  
+          <h2 id="report-month-title" class="text-base font-extrabold capitalize">Decembrie 2026</h2>  
+          <p id="report-calendar-workdays-info" class="text-xs text-slate-500 dark:text-slate-400">22 zile lucrătoare în calendar</p>  
+        </div>  
+        <button onclick="changeReportMonth(1)" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition" aria-label="Luna următoare">  
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">  
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />  
+          </svg>  
+        </button>  
+      </div>  
+  
+      <!-- KPI Summary Cards -->  
+      <div class="grid grid-cols-2 gap-3">  
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">  
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Zile Lucrate (Total)</p>  
+          <div class="flex items-baseline gap-2 mt-1">  
+            <span id="kpi-total-days" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">0</span>  
+            <span class="text-xs text-slate-400">zile</span>  
+          </div>  
+          <p id="kpi-breakdown-days" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">0 L-V • 0 Weekend</p>  
+        </div>  
+  
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">  
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Ore Lucrate (Net)</p>  
+          <div class="flex items-baseline gap-2 mt-1">  
+            <span id="kpi-total-hours" class="text-2xl font-extrabold text-blue-600 dark:text-blue-400">0.0</span>  
+            <span class="text-xs text-slate-400">ore</span>  
+          </div>  
+          <p id="kpi-avg-hours" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Medie: 0.0h / zi</p>  
+        </div>  
+  
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">  
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Zile Weekend / Sărb.</p>  
+          <div class="flex items-baseline gap-2 mt-1">  
+            <span id="kpi-weekend-days" class="text-2xl font-extrabold text-amber-600 dark:text-amber-400">0</span>  
+            <span class="text-xs text-slate-400">zile</span>  
+          </div>  
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Spor weekend / diurnă</p>  
+        </div>  
+  
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">  
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">Încărcări / Descărcări</p>  
+          <div class="flex items-baseline gap-2 mt-1">  
+            <span id="kpi-total-stops" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">0</span>  
+            <span class="text-xs text-slate-400">operațiuni</span>  
+          </div>  
+          <p id="kpi-stops-split" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">0 încărcări • 0 descărcări</p>  
+        </div>  
+      </div>  
+  
+      <!-- Visual Monthly Calendar Grid -->  
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800">  
+        <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 uppercase mb-2">  
+          <div>Lun</div>  
+          <div>Mar</div>  
+          <div>Mie</div>  
+          <div>Joi</div>  
+          <div>Vin</div>  
+          <div class="text-amber-500">Sâm</div>  
+          <div class="text-rose-500">Dum</div>  
+        </div>  
+        <div id="calendar-grid" class="grid grid-cols-7 gap-1.5 text-center">  
+          <!-- Populated dynamically via JS -->  
+        </div>  
+        <!-- Legend -->  
+        <div class="flex flex-wrap items-center justify-center gap-4 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] font-medium text-slate-500 dark:text-slate-400">  
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Zi Lucrătoare</span>  
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Weekend Lucrat</span>  
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Disponibilitate</span>  
+        </div>  
+      </div>  
+  
+      <!-- Bulk Export & Apple Calendar Sync Actions -->  
+      <div class="space-y-2.5">  
+        <button onclick="syncMonthToAppleCalendar()" class="w-full py-3.5 px-4 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-blue-600 to-indigo-600 shadow-md shadow-blue-600/20 active:scale-[0.98] transition flex items-center justify-center gap-2">  
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />  
+          </svg>  
+          <span>Sincronizează Toată Luna în Apple Calendar (.ics)</span>  
+        </button>  
+  
+        <button onclick="exportMonthCSV()" class="w-full py-3.5 px-4 rounded-2xl font-bold text-sm text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 active:scale-[0.98] transition flex items-center justify-center gap-2">  
+          <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />  
+          </svg>  
+          <span>Descarcă Pontaj Lunar (CSV / Excel)</span>  
+        </button>  
+      </div>  
+    </section>  
+  
+    <!-- =================================================================== -->  
+    <!-- TAB 4: AGENDĂ LOCURI (SAVED LOADING/UNLOADING DIRECTORY)            -->  
+    <!-- =================================================================== -->  
+    <section id="tab-agenda" class="tab-section hidden space-y-4">  
+  
+      <!-- Search & Add Place Bar -->  
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-3">  
+        <div class="flex items-center justify-between">  
+          <h2 class="text-base font-extrabold">Agendă Firme &amp; Rampe</h2>  
+          <button onclick="toggleNewPlaceForm()" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold active:scale-95 transition">  
+            + Loc Nou  
+          </button>  
+        </div>  
+  
+        <div class="relative">  
+          <input type="text" id="places-search" oninput="renderPlacesList()" placeholder="Caută firmă, oraș, cod poartă..." class="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />  
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />  
+          </svg>  
+        </div>  
+  
+        <!-- Collapsible Add New Place Form -->  
+        <form id="new-place-form" onsubmit="handleSavePlace(event)" class="hidden pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">  
+          <input type="text" id="place-name" required placeholder="Nume Firmă / Depozit *" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />  
+          <input type="text" id="place-address" required placeholder="Adresă completă sau Coordonate GPS *" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />  
+          <div class="grid grid-cols-2 gap-2">  
+            <input type="text" id="place-code" placeholder="Cod Poartă / Birou" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />  
+            <input type="text" id="place-hours" placeholder="Program (ex: 07-16)" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />  
+          </div>  
+          <input type="text" id="place-notes" placeholder="Observații (ex: Intrare prin spate, parcare stradă)" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />  
+          <div class="flex gap-2">  
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Salvează în Agendă</button>  
+            <button type="button" onclick="toggleNewPlaceForm()" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-sm font-semibold">Anulează</button>  
+          </div>  
+        </form>  
+      </div>  
+  
+      <!-- Saved Places List -->  
+      <div id="places-list" class="space-y-2.5">  
+        <!-- Populated dynamically via JS -->  
+      </div>  
+  
+      <!-- Data Backup / Restore Card (Important for iPhone Safari persistence) -->  
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-2.5">  
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Siguranță Date (Backup iCloud / Fișiere)</h3>  
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">  
+          Datele se salvează automat pe iPhone. Poți exporta o copie de siguranță în aplicația Fișiere (Files) oricând.  
+        </p>  
+        <div class="grid grid-cols-2 gap-2">  
+          <button onclick="exportBackupJSON()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 active:scale-95 transition">  
+            Salvează Backup (.json)  
+          </button>  
+          <label class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-center cursor-pointer active:scale-95 transition">  
+            Restaurează Backup  
+            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />  
+          </label>  
+        </div>  
+      </div>  
+    </section>  
+  
+  </main>  
+  
+  <!-- Datalist for Saved Locations Autocomplete -->  
+  <datalist id="saved-places-datalist"></datalist>  
+  
+  <!-- Manual Shift Entry Modal -->  
+  <div id="manual-shift-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">  
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-3">  
+      <div class="flex items-center justify-between">  
+        <h3 class="text-base font-extrabold">Adaugă Program Manual</h3>  
+        <button onclick="toggleManualShiftModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">✕</button>  
+      </div>  
+      <form onsubmit="handleSaveManualShift(event)" class="space-y-3">  
+        <div>  
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Data Programului *</label>  
+          <input type="date" id="manual-date" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />  
+        </div>  
+        <div class="grid grid-cols-2 gap-2.5">  
+          <div>  
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Ora Început *</label>  
+            <input type="time" id="manual-start-time" value="06:00" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />  
+          </div>  
+          <div>  
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Ora Sfârșit *</label>  
+            <input type="time" id="manual-end-time" value="16:30" required class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />  
+          </div>  
+        </div>  
+        <div class="grid grid-cols-2 gap-2.5">  
+          <div>  
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Loc Început</label>  
+            <input type="text" id="manual-start-loc" list="saved-places-datalist" placeholder="Ex: Oradea" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />  
+          </div>  
+          <div>  
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Loc Final</label>  
+            <input type="text" id="manual-end-loc" list="saved-places-datalist" placeholder="Ex: Győr" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />  
+          </div>  
+        </div>  
+        <div class="grid grid-cols-2 gap-2.5">  
+          <div>  
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Pauză (minute)</label>  
+            <input type="number" id="manual-break" value="45" min="0" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm" />  
+          </div>  
+          <div>  
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Tip Zi</label>  
+            <select id="manual-type" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">  
+              <option value="lucratoare">Zi Lucrătoare</option>  
+              <option value="weekend">Weekend / Sărbătoare</option>  
+              <option value="disponibilitate">Disponibilitate</option>  
+            </select>  
+          </div>  
+        </div>  
+        <button type="submit" class="w-full py-3 rounded-2xl bg-blue-600 text-white font-bold text-sm shadow-md">  
+          Salvează Programul  
+        </button>  
+      </form>  
+    </div>  
+  </div>  
+  
+  <!-- iOS Style Bottom Tab Bar Navigation -->  
+  <nav class="bottom-nav fixed bottom-0 inset-x-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-800/80 px-2 pt-2">  
+    <div class="max-w-lg mx-auto grid grid-cols-4 gap-1">  
+      <button onclick="switchTab('pontaj')" id="nav-pontaj" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-blue-600 dark:text-blue-400">  
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">  
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />  
+        </svg>  
+        <span class="text-[11px] font-bold mt-0.5">Pontaj</span>  
+      </button>  
+  
+      <button onclick="switchTab('curse')" id="nav-curse" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 dark:text-slate-400">  
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />  
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />  
+        </svg>  
+        <span class="text-[11px] font-semibold mt-0.5">Curse / Rampe</span>  
+      </button>  
+  
+      <button onclick="switchTab('raport')" id="nav-raport" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 dark:text-slate-400">  
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />  
+        </svg>  
+        <span class="text-[11px] font-semibold mt-0.5">Raport Zile</span>  
+      </button>  
+  
+      <button onclick="switchTab('agenda')" id="nav-agenda" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 dark:text-slate-400">  
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />  
+        </svg>  
+        <span class="text-[11px] font-semibold mt-0.5">Agendă Locuri</span>  
+      </button>  
+    </div>  
+  </nav>  
+  
+  <script>  
+    // =========================================================================  
+    // STATE MANAGEMENT & LOCALSTORAGE PERSISTENCE  
+    // =========================================================================  
+    const STORAGE_KEYS = {  
+      ACTIVE_SHIFT: 'trucklog_active_shift_v1',  
+      SHIFTS: 'trucklog_shifts_v1',  
+      STOPS: 'trucklog_stops_v1',  
+      PLACES: 'trucklog_places_v1',  
+      THEME: 'trucklog_theme_v1',  
+      BANNER_DISMISSED: 'trucklog_banner_dismissed_v1'  
+    };  
+  
+    let state = {  
+      activeShift: null, // { startISO, startLoc, breakMin, dayType }  
+      shifts: [],  
+      stops: [],  
+      places: [],  
+      reportDate: new Date()  
+    };  
+  
+    // Sample initial places so the driver sees immediately how the directory works  
+    const DEFAULT_PLACES = [  
+      {  
+        id: 'pl-1',  
+        name: 'Kaufland Logistic Parc Turda',  
+        address: 'Str. Industriilor 2, Turda, Cluj',  
+        code: 'Poarta 2 / Birou Recepție',  
+        hours: '06:00 - 22:00',  
+        notes: 'Prezentare cu CMR și număr aviz la poartă; parcare în față.'  
+      },  
+      {  
+        id: 'pl-2',  
+        name: 'DHL Freight Hub Nürnberg',  
+        address: 'Am Tower 12, 90475 Nürnberg, Germania',  
+        code: 'Cod Barieră #4580',  
+        hours: '24/7',  
+        notes: 'Rampele 18-32 pentru internațional; vestă obligatorie.'  
+      },  
+      {  
+        id: 'pl-3',  
+        name: 'Dacia Mioveni - Poarta Logistică',  
+        address: 'Str. Uzinei 1, Mioveni, Argeș',  
+        code: 'Aviz electronic',  
+        hours: '07:00 - 19:00',  
+        notes: 'Control la intrare; descărcare laterală sau la rampă.'  
+      }  
+    ];  
+  
+    function loadState() {  
+      try {  
+        const savedActive = localStorage.getItem(STORAGE_KEYS.ACTIVE_SHIFT);  
+        if (savedActive) state.activeShift = JSON.parse(savedActive);  
+  
+        const savedShifts = localStorage.getItem(STORAGE_KEYS.SHIFTS);  
+        state.shifts = savedShifts ? JSON.parse(savedShifts) : [];  
+  
+        const savedStops = localStorage.getItem(STORAGE_KEYS.STOPS);  
+        state.stops = savedStops ? JSON.parse(savedStops) : [];  
+  
+        const savedPlaces = localStorage.getItem(STORAGE_KEYS.PLACES);  
+        state.places = savedPlaces ? JSON.parse(savedPlaces) : [...DEFAULT_PLACES];  
+      } catch (e) {  
+        console.error('Eroare la citirea datelor locale:', e);  
+      }  
+    }  
+  
+    function saveState() {  
+      try {  
+        if (state.activeShift) {  
+          localStorage.setItem(STORAGE_KEYS.ACTIVE_SHIFT, JSON.stringify(state.activeShift));  
+        } else {  
+          localStorage.removeItem(STORAGE_KEYS.ACTIVE_SHIFT);  
+        }  
+        localStorage.setItem(STORAGE_KEYS.SHIFTS, JSON.stringify(state.shifts));  
+        localStorage.setItem(STORAGE_KEYS.STOPS, JSON.stringify(state.stops));  
+        localStorage.setItem(STORAGE_KEYS.PLACES, JSON.stringify(state.places));  
+      } catch (e) {  
+        showToast('Atenție: Nu s-au putut salva datele în memorie.', 'error');  
+      }  
+    }  
+  
+    // =========================================================================  
+    // INITIALIZATION & LIVE CLOCK  
+    // =========================================================================  
+    window.addEventListener('DOMContentLoaded', () => {  
+      initTheme();  
+      loadState();  
+  
+      if (localStorage.getItem(STORAGE_KEYS.BANNER_DISMISSED) === '1') {  
+        document.getElementById('ios-install-banner').classList.add('hidden');  
+      }  
+  
+      // Set default dates on forms to today  
+      const todayStr = toLocalDateInputValue(new Date());  
+      document.getElementById('stop-date').value = todayStr;  
+      document.getElementById('stop-time').value = toLocalTimeInputValue(new Date());  
+      document.getElementById('manual-date').value = todayStr;  
+  
+      // Auto-detect weekend for default shift type  
+      const dow = new Date().getDay();  
+      if (dow === 0 || dow === 6) {  
+        document.getElementById('shift-type-select').value = 'weekend';  
+        updateDayTypeBadge();  
+      }  
+  
+      // Restore active shift UI if a shift is currently running  
+      if (state.activeShift) {  
+        document.getElementById('shift-start-loc').value = state.activeShift.startLoc || '';  
+        document.getElementById('shift-break-min').value = state.activeShift.breakMin ?? 45;  
+        document.getElementById('shift-type-select').value = state.activeShift.dayType || 'lucratoare';  
+        updateDayTypeBadge();  
+      }  
+  
+      updateClockAndTimer();  
+      setInterval(updateClockAndTimer, 1000);  
+  
+      refreshAllViews();  
+    });  
+  
+    function initTheme() {  
+      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);  
+      if (savedTheme === 'light') {  
+        document.documentElement.classList.remove('dark');  
+      } else {  
+        document.documentElement.classList.add('dark');  
+      }  
+    }  
+  
+    function toggleTheme() {  
+      const isDark = document.documentElement.classList.toggle('dark');  
+      localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');  
+    }  
+  
+    function dismissInstallBanner() {  
+      document.getElementById('ios-install-banner').classList.add('hidden');  
+      localStorage.setItem(STORAGE_KEYS.BANNER_DISMISSED, '1');  
+    }  
+  
+    // =========================================================================  
+    // CLOCK, LIVE SHIFT TIMER & TACHOGRAPH AMPLITUDE BAR  
+    // =========================================================================  
+    function updateClockAndTimer() {  
+      const now = new Date();  
+      // Live clock  
+      document.getElementById('header-clock').textContent = now.toLocaleTimeString('ro-RO', {  
+        hour: '2-digit',  
+        minute: '2-digit',  
+        second: '2-digit'  
+      });  
+  
+      // Header date  
+      document.getElementById('header-date').textContent = now.toLocaleDateString('ro-RO', {  
+        weekday: 'long',  
+        day: 'numeric',  
+        month: 'long',  
+        year: 'numeric'  
+      });  
+  
+      const timerEl = document.getElementById('active-timer');  
+      const startInfoEl = document.getElementById('active-start-info');  
+      const statusBadge = document.getElementById('shift-status-badge');  
+      const statusDot = document.getElementById('shift-status-dot');  
+      const statusText = document.getElementById('shift-status-text');  
+      const toggleBtn = document.getElementById('btn-toggle-shift');  
+      const ampBar = document.getElementById('amplitude-bar');  
+      const ampLabel = document.getElementById('amplitude-label');  
+  
+      if (state.activeShift) {  
+        const startDate = new Date(state.activeShift.startISO);  
+        const diffMs = Math.max(0, now - startDate);  
+        const totalSeconds = Math.floor(diffMs / 1000);  
+        const hrs = Math.floor(totalSeconds / 3600);  
+        const mins = Math.floor((totalSeconds % 3600) / 60);  
+        const secs = totalSeconds % 60;  
+  
+        timerEl.textContent = `${pad2(hrs)}:${pad2(mins)}:${pad2(secs)}`;  
+        startInfoEl.textContent = `Început la ${startDate.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })} (${state.activeShift.startLoc || 'Locație nespecificată'})`;  
+  
+        // Active UI styling  
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-400';  
+        statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';  
+        statusText.textContent = 'PROGRAM ÎN DESFĂȘURARE';  
+  
+        toggleBtn.className = 'w-full py-4 rounded-2xl font-extrabold text-base tracking-wide text-white bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 shadow-lg shadow-rose-600/25 active:scale-[0.98] transition flex items-center justify-center gap-2.5';  
+        toggleBtn.innerHTML = `  
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">  
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 7.5A2.25 2.25 0 017.5 5.25h9a2.25 2.25 0 012.25 2.25v9a2.25 2.25 0 01-2.25 2.25h-9a2.25 2.25 0 01-2.25-2.25v-9z" />  
+          </svg>  
+          <span>STOP PROGRAM DE LUCRU</span>  
+        `;  
+  
+        // Amplitude bar (13h standard, 15h extended)  
+        const elapsedHours = diffMs / 3600000;  
+        const pct = Math.min(100, (elapsedHours / 15) * 100);  
+        ampBar.style.width = `${pct}%`;  
+        ampLabel.textContent = `${elapsedHours.toFixed(1)}h / 13h (Max 15h)`;  
+  
+        if (elapsedHours >= 13) {  
+          ampBar.className = 'h-full bg-rose-500 rounded-full transition-all duration-500';  
+        } else if (elapsedHours >= 11) {  
+          ampBar.className = 'h-full bg-amber-500 rounded-full transition-all duration-500';  
+        } else {  
+          ampBar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-500';  
+        }  
+      } else {  
+        timerEl.textContent = '00:00:00';  
+        startInfoEl.textContent = 'Apasă START când introduci cardul / începi tura';  
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';  
+        statusDot.className = 'w-2 h-2 rounded-full bg-slate-400';  
+        statusText.textContent = 'PROGRAM OPRIT';  
+  
+        toggleBtn.className = 'w-full py-4 rounded-2xl font-extrabold text-base tracking-wide text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-600/25 active:scale-[0.98] transition flex items-center justify-center gap-2.5';  
+        toggleBtn.innerHTML = `  
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">  
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />  
+          </svg>  
+          <span>START PROGRAM DE LUCRU</span>  
+        `;  
+  
+        ampBar.style.width = '0%';  
+        ampLabel.textContent = '0.0h / 13h (Max 15h)';  
+      }  
+    }  
+  
+    function updateDayTypeBadge() {  
+      const val = document.getElementById('shift-type-select').value;  
+      const pill = document.getElementById('shift-day-type-pill');  
+      const labels = {  
+        lucratoare: 'Zi Lucrătoare',  
+        weekend: 'Weekend / Sărbătoare',  
+        disponibilitate: 'Disponibilitate'  
+      };  
+      pill.textContent = labels[val] || 'Zi Lucrătoare';  
+      if (state.activeShift) {  
+        state.activeShift.dayType = val;  
+        saveState();  
+      }  
+    }  
+  
+    // =========================================================================  
+    // START / STOP SHIFT HANDLERS  
+    // =========================================================================  
+    function handleToggleShift() {  
+      const now = new Date();  
+      const startLoc = document.getElementById('shift-start-loc').value.trim();  
+      const endLoc = document.getElementById('shift-end-loc').value.trim();  
+      const breakMin = parseInt(document.getElementById('shift-break-min').value, 10) || 0;  
+      const dayType = document.getElementById('shift-type-select').value;  
+  
+      if (!state.activeShift) {  
+        // START SHIFT  
+        state.activeShift = {  
+          startISO: now.toISOString(),  
+          startLoc: startLoc || 'Plecare cursă',  
+          breakMin,  
+          dayType  
+        };  
+        saveState();  
+        updateClockAndTimer();  
+        showToast(`Program pornit la ${now.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}!`);  
+      } else {  
+        // STOP SHIFT  
+        const startDate = new Date(state.activeShift.startISO);  
+        const grossMinutes = Math.max(1, Math.round((now - startDate) / 60000));  
+        const netMinutes = Math.max(0, grossMinutes - breakMin);  
+  
+        const newShift = {  
+          id: 'sh-' + Date.now(),  
+          date: toLocalDateInputValue(startDate),  
+          startISO: startDate.toISOString(),  
+          endISO: now.toISOString(),  
+          startLoc: startLoc || state.activeShift.startLoc || 'Plecare',  
+          endLoc: endLoc || 'Oprire',  
+          breakMin,  
+          netMinutes,  
+          dayType  
+        };  
+  
+        state.shifts.unshift(newShift);  
+        state.activeShift = null;  
+        saveState();  
+        updateClockAndTimer();  
+        refreshAllViews();  
+        showToast('Program încheiat și salvat! Apasă „Apple Calendar” pentru sincronizare.');  
+      }  
+    }  
+  
+    function toggleManualShiftModal() {  
+      const modal = document.getElementById('manual-shift-modal');  
+      modal.classList.toggle('hidden');  
+    }  
+  
+    function handleSaveManualShift(e) {  
+      e.preventDefault();  
+      const dateStr = document.getElementById('manual-date').value;  
+      const startTime = document.getElementById('manual-start-time').value;  
+      const endTime = document.getElementById('manual-end-time').value;  
+      const startLoc = document.getElementById('manual-start-loc').value.trim() || 'Plecare';  
+      const endLoc = document.getElementById('manual-end-loc').value.trim() || 'Oprire';  
+      const breakMin = parseInt(document.getElementById('manual-break').value, 10) || 0;  
+      const dayType = document.getElementById('manual-type').value;  
+  
+      const startDate = new Date(`${dateStr}T${startTime}:00`);  
+      let endDate = new Date(`${dateStr}T${endTime}:00`);  
+      // Handle overnight shift crossing midnight  
+      if (endDate <= startDate) {  
+        endDate.setDate(endDate.getDate() + 1);  
+      }  
+  
+      const grossMinutes = Math.max(1, Math.round((endDate - startDate) / 60000));  
+      const netMinutes = Math.max(0, grossMinutes - breakMin);  
+  
+      state.shifts.unshift({  
+        id: 'sh-' + Date.now(),  
+        date: dateStr,  
+        startISO: startDate.toISOString(),  
+        endISO: endDate.toISOString(),  
+        startLoc,  
+        endLoc,  
+        breakMin,  
+        netMinutes,  
+        dayType  
+      });  
+  
+      // Sort shifts newest first  
+      state.shifts.sort((a, b) => new Date(b.startISO) - new Date(a.startISO));  
+      saveState();  
+      toggleManualShiftModal();  
+      refreshAllViews();  
+      showToast('Program manual adăugat în pontaj!');  
+    }  
+  
+    function deleteShift(id) {  
+      state.shifts = state.shifts.filter(s => s.id !== id);  
+      saveState();  
+      refreshAllViews();  
+      showToast('Program șters din istoric.');  
+    }  
+  
+    // =========================================================================  
+    // LOADING / UNLOADING STOPS (CURSE / RAMPE)  
+    // =========================================================================  
+    function autofillPlaceDetails(companyName) {  
+      const match = state.places.find(p => p.name.toLowerCase() === companyName.trim().toLowerCase());  
+      if (match) {  
+        document.getElementById('stop-address').value = match.address || '';  
+        const combinedNotes = [match.code, match.notes].filter(Boolean).join(' • ');  
+        if (combinedNotes) {  
+          document.getElementById('stop-notes').value = combinedNotes;  
+        }  
+      }  
+    }  
+  
+    function handleSaveStop(e) {  
+      e.preventDefault();  
+      const type = document.querySelector('input[name="stopType"]:checked').value;  
+      const company = document.getElementById('stop-company').value.trim();  
+      const address = document.getElementById('stop-address').value.trim();  
+      const date = document.getElementById('stop-date').value;  
+      const time = document.getElementById('stop-time').value;  
+      const ref = document.getElementById('stop-ref').value.trim();  
+      const notes = document.getElementById('stop-notes').value.trim();  
+      const autoIcs = document.getElementById('stop-auto-ics').checked;  
+  
+      const newStop = {  
+        id: 'st-' + Date.now(),  
+        type,  
+        company,  
+        address,  
+        date,  
+        time,  
+        ref,  
+        notes  
+      };  
+  
+      state.stops.unshift(newStop);  
+      state.stops.sort((a, b) => new Date(`${b.date}T${b.time}`) - new Date(`${a.date}T${a.time}`));  
+      saveState();  
+      refreshAllViews();  
+  
+      // Reset inputs lightly  
+      document.getElementById('stop-company').value = '';  
+      document.getElementById('stop-address').value = '';  
+      document.getElementById('stop-ref').value = '';  
+      document.getElementById('stop-notes').value = '';  
+  
+      if (autoIcs) {  
+        syncStopToAppleCalendar(newStop.id);  
+      } else {  
+        showToast(`${type === 'incarcare' ? 'Încărcare' : 'Descărcare'} salvată!`);  
+      }  
+    }  
+  
+    function deleteStop(id) {  
+      state.stops = state.stops.filter(s => s.id !== id);  
+      saveState();  
+      refreshAllViews();  
+      showToast('Punct de lucru șters.');  
+    }  
+  
+    // =========================================================================  
+    // SAVED PLACES DIRECTORY (AGENDĂ LOCURI)  
+    // =========================================================================  
+    function toggleNewPlaceForm() {  
+      document.getElementById('new-place-form').classList.toggle('hidden');  
+    }  
+  
+    function handleSavePlace(e) {  
+      e.preventDefault();  
+      const name = document.getElementById('place-name').value.trim();  
+      const address = document.getElementById('place-address').value.trim();  
+      const code = document.getElementById('place-code').value.trim();  
+      const hours = document.getElementById('place-hours').value.trim();  
+      const notes = document.getElementById('place-notes').value.trim();  
+  
+      state.places.unshift({  
+        id: 'pl-' + Date.now(),  
+        name,  
+        address,  
+        code,  
+        hours,  
+        notes  
+      });  
+  
+      saveState();  
+      e.target.reset();  
+      toggleNewPlaceForm();  
+      refreshAllViews();  
+      showToast('Firmă salvată în Agendă!');  
+    }  
+  
+    function deletePlace(id) {  
+      state.places = state.places.filter(p => p.id !== id);  
+      saveState();  
+      refreshAllViews();  
+      showToast('Locație ștearsă din agendă.');  
+    }  
+  
+    function usePlaceInStop(placeId) {  
+      const place = state.places.find(p => p.id === placeId);  
+      if (!place) return;  
+      switchTab('curse');  
+      document.getElementById('stop-company').value = place.name;  
+      document.getElementById('stop-address').value = place.address;  
+      document.getElementById('stop-notes').value = [place.code, place.notes].filter(Boolean).join(' • ');  
+      document.getElementById('stop-date').value = toLocalDateInputValue(new Date());  
+      document.getElementById('stop-time').value = toLocalTimeInputValue(new Date());  
+      showToast(`Completat: ${place.name}`);  
+    }  
+  
+    function openInMaps(query) {  
+      if (!query) return;  
+      // On iOS Safari, maps.apple.com opens Apple Maps natively  
+      const url = `[https://maps.apple.com/?q=${encodeURIComponent(query)}`](https://maps.apple.com/?q=$%7BencodeURIComponent(query)%7D%60);  
+      window.open(url, '_blank');  
+    }  
+  
+    // =========================================================================  
+    // APPLE CALENDAR (.ICS) NATIVE SYNCHRONIZATION  
+    // =========================================================================  
+    function formatICSDate(dateObj) {  
+      // Format YYYYMMDDTHHMMSSZ in UTC so Apple Calendar adjusts accurately to device timezone  
+      return dateObj.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';  
+    }  
+  
+    function escapeICSText(str) {  
+      return (str || '')  
+        .replace(/\\/g, '\\\\')  
+        .replace(/;/g, '\\;')  
+        .replace(/,/g, '\\,')  
+        .replace(/\n/g, '\\n');  
+    }  
+  
+    function downloadICSFile(filename, eventsArray) {  
+      const lines = [  
+        'BEGIN:VCALENDAR',  
+        'VERSION:2.0',  
+        'PRODID:-//TruckLog RO//Pontaj Sofer iPhone//RO',  
+        'CALSCALE:GREGORIAN',  
+        'METHOD:PUBLISH'  
+      ];  
+  
+      eventsArray.forEach(ev => {  
+        lines.push('BEGIN:VEVENT');  
+        lines.push(`UID:${ev.uid}@trucklog.ro`);  
+        lines.push(`DTSTAMP:${formatICSDate(new Date())}`);  
+        lines.push(`DTSTART:${formatICSDate(ev.start)}`);  
+        lines.push(`DTEND:${formatICSDate(ev.end)}`);  
+        lines.push(`SUMMARY:${escapeICSText(ev.summary)}`);  
+        if (ev.location) lines.push(`LOCATION:${escapeICSText(ev.location)}`);  
+        if (ev.description) lines.push(`DESCRIPTION:${escapeICSText(ev.description)}`);  
+        lines.push('END:VEVENT');  
+      });  
+  
+      lines.push('END:VCALENDAR');  
+  
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });  
+      const url = URL.createObjectURL(blob);  
+      const a = document.createElement('a');  
+      a.href = url;  
+      a.download = filename;  
+      document.body.appendChild(a);  
+      a.click();  
+      document.body.removeChild(a);  
+      setTimeout(() => URL.revokeObjectURL(url), 1000);  
+    }  
+  
+    function syncShiftToAppleCalendar(shiftId) {  
+      const sh = state.shifts.find(s => s.id === shiftId);  
+      if (!sh) return;  
+      const start = new Date(sh.startISO);  
+      const end = new Date(sh.endISO);  
+      const hoursStr = (sh.netMinutes / 60).toFixed(2);  
+      const typeLabel = sh.dayType === 'weekend' ? 'Weekend/Sărbătoare' : sh.dayType === 'disponibilitate' ? 'Disponibilitate' : 'Zi Lucrătoare';  
+  
+      downloadICSFile(`pontaj-${sh.date}.ics`, [{  
+        uid: sh.id,  
+        start,  
+        end,  
+        summary: `🚛 Program Camion (${hoursStr}h) • ${sh.startLoc} → ${sh.endLoc}`,  
+        location: `${sh.startLoc} - ${sh.endLoc}`,  
+        description: `Tip zi: ${typeLabel}\\nOre nete lucrate: ${hoursStr} ore\\nPauză: ${sh.breakMin} min\\nGenerat cu TruckLog RO`  
+      }]);  
+      showToast('Fișier Apple Calendar deschis! Apasă „Adaugă tot” în iOS.');  
+    }  
+  
+    function syncStopToAppleCalendar(stopId) {  
+      const st = state.stops.find(s => s.id === stopId);  
+      if (!st) return;  
+      const start = new Date(`${st.date}T${st.time}:00`);  
+      const end = new Date(start.getTime() + 60 * 60000); // Default 1 hour loading/unloading slot  
+      const label = st.type === 'incarcare' ? '⬆️ ÎNCĂRCARE' : '⬇️ DESCĂRCARE';  
+  
+      downloadICSFile(`${st.type}-${st.date}.ics`, [{  
+        uid: st.id,  
+        start,  
+        end,  
+        summary: `${label}: ${st.company}${st.ref ? ' [' + st.ref + ']' : ''}`,  
+        location: st.address || st.company,  
+        description: `Operațiune: ${label}\\nFirmă: ${st.company}\\nAdresă: ${st.address || '-'}\\nCMR/Ref: ${st.ref || '-'}\\nNote: ${st.notes || '-'}`  
+      }]);  
+      showToast('Eveniment trimis către Apple Calendar!');  
+    }  
+  
+    function syncMonthToAppleCalendar() {  
+      const year = state.reportDate.getFullYear();  
+      const month = state.reportDate.getMonth();  
+      const monthShifts = state.shifts.filter(s => {  
+        const d = new Date(s.date + 'T00:00:00');  
+        return d.getFullYear() === year && d.getMonth() === month;  
+      });  
+      const monthStops = state.stops.filter(s => {  
+        const d = new Date(s.date + 'T00:00:00');  
+        return d.getFullYear() === year && d.getMonth() === month;  
+      });  
+  
+      const events = [];  
+      monthShifts.forEach(sh => {  
+        const hoursStr = (sh.netMinutes / 60).toFixed(2);  
+        events.push({  
+          uid: sh.id,  
+          start: new Date(sh.startISO),  
+          end: new Date(sh.endISO),  
+          summary: `🚛 Program (${hoursStr}h): ${sh.startLoc} → ${sh.endLoc}`,  
+          location: `${sh.startLoc} - ${sh.endLoc}`,  
+          description: `Pontaj TruckLog RO • Pauză: ${sh.breakMin} min`  
+        });  
+      });  
+  
+      monthStops.forEach(st => {  
+        const start = new Date(`${st.date}T${st.time}:00`);  
+        const end = new Date(start.getTime() + 60 * 60000);  
+        const label = st.type === 'incarcare' ? '⬆️ Încărcare' : '⬇️ Descărcare';  
+        events.push({  
+          uid: st.id,  
+          start,  
+          end,  
+          summary: `${label}: ${st.company}`,  
+          location: st.address || st.company,  
+          description: `Ref: ${st.ref || '-'} • ${st.notes || ''}`  
+        });  
+      });  
+  
+      if (events.length === 0) {  
+        showToast('Nu există programe sau curse înregistrate în această lună.', 'error');  
+        return;  
+      }  
+  
+      downloadICSFile(`TruckLog-${year}-${pad2(month + 1)}.ics`, events);  
+      showToast(`${events.length} evenimente exportate pentru Apple Calendar!`);  
+    }  
+  
+    // =========================================================================  
+    // MONTHLY WORKING DAYS REPORT & CSV EXPORT  
+    // =========================================================================  
+    function changeReportMonth(delta) {  
+      state.reportDate = new Date(state.reportDate.getFullYear(), state.reportDate.getMonth() + delta, 1);  
+      renderMonthlyReport();  
+    }  
+  
+    function getCalendarWorkdaysInMonth(year, month) {  
+      const daysInMonth = new Date(year, month + 1, 0).getDate();  
+      let count = 0;  
+      for (let d = 1; d <= daysInMonth; d++) {  
+        const dow = new Date(year, month, d).getDay();  
+        if (dow !== 0 && dow !== 6) count++;  
+      }  
+      return count;  
+    }  
+  
+    function renderMonthlyReport() {  
+      const year = state.reportDate.getFullYear();  
+      const month = state.reportDate.getMonth();  
+  
+      const monthTitle = state.reportDate.toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });  
+      document.getElementById('report-month-title').textContent = monthTitle;  
+  
+      const calWorkdays = getCalendarWorkdaysInMonth(year, month);  
+      document.getElementById('report-calendar-workdays-info').textContent = `${calWorkdays} zile lucrătoare standard în calendar`;  
+  
+      const monthShifts = state.shifts.filter(s => {  
+        const d = new Date(s.date + 'T00:00:00');  
+        return d.getFullYear() === year && d.getMonth() === month;  
+      });  
+  
+      const monthStops = state.stops.filter(s => {  
+        const d = new Date(s.date + 'T00:00:00');  
+        return d.getFullYear() === year && d.getMonth() === month;  
+      });  
+  
+      // Group shifts by date to calculate unique worked days  
+      const dayMap = {};  
+      let totalNetMinutes = 0;  
+  
+      monthShifts.forEach(sh => {  
+        totalNetMinutes += sh.netMinutes;  
+        if (!dayMap[sh.date]) {  
+          const dow = new Date(sh.date + 'T00:00:00').getDay();  
+          const isWeekend = (dow === 0 || dow === 6) || sh.dayType === 'weekend';  
+          dayMap[sh.date] = {  
+            type: isWeekend ? 'weekend' : sh.dayType,  
+            minutes: 0  
+          };  
+        }  
+        dayMap[sh.date].minutes += sh.netMinutes;  
+      });  
+  
+      const uniqueDates = Object.keys(dayMap);  
+      const totalWorkedDays = uniqueDates.length;  
+      const weekendWorkedDays = uniqueDates.filter(d => dayMap[d].type === 'weekend').length;  
+      const weekdayWorkedDays = totalWorkedDays - weekendWorkedDays;  
+  
+      const totalHours = totalNetMinutes / 60;  
+      const avgHours = totalWorkedDays > 0 ? (totalHours / totalWorkedDays) : 0;  
+  
+      const loadingsCount = monthStops.filter(s => s.type === 'incarcare').length;  
+      const unloadingsCount = monthStops.filter(s => s.type === 'descarcare').length;  
+  
+      document.getElementById('kpi-total-days').textContent = totalWorkedDays;  
+      document.getElementById('kpi-breakdown-days').textContent = `${weekdayWorkedDays} L-V • ${weekendWorkedDays} Weekend`;  
+      document.getElementById('kpi-total-hours').textContent = totalHours.toFixed(1);  
+      document.getElementById('kpi-avg-hours').textContent = `Medie: ${avgHours.toFixed(1)}h / zi`;  
+      document.getElementById('kpi-weekend-days').textContent = weekendWorkedDays;  
+      document.getElementById('kpi-total-stops').textContent = monthStops.length;  
+      document.getElementById('kpi-stops-split').textContent = `${loadingsCount} încărcări • ${unloadingsCount} descărcări`;  
+  
+      // Build Visual Calendar Grid (Monday first)  
+      const grid = document.getElementById('calendar-grid');  
+      grid.innerHTML = '';  
+  
+      const firstDayOfMonth = new Date(year, month, 1).getDay();  
+      const offset = firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1;  
+      const daysInMonth = new Date(year, month + 1, 0).getDate();  
+  
+      for (let i = 0; i < offset; i++) {  
+        grid.innerHTML += `<div class="h-10"></div>`;  
+      }  
+  
+      const todayStr = toLocalDateInputValue(new Date());  
+  
+      for (let day = 1; day <= daysInMonth; day++) {  
+        const dateStr = `${year}-${pad2(month + 1)}-${pad2(day)}`;  
+        const info = dayMap[dateStr];  
+        const isToday = dateStr === todayStr;  
+  
+        let cellClass = 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300';  
+        let subText = '';  
+  
+        if (info) {  
+          if (info.type === 'weekend') {  
+            cellClass = 'bg-amber-500 text-white font-bold shadow-sm';  
+          } else if (info.type === 'disponibilitate') {  
+            cellClass = 'bg-blue-500 text-white font-bold shadow-sm';  
+          } else {  
+            cellClass = 'bg-emerald-600 text-white font-bold shadow-sm';  
+          }  
+          subText = `<span class="block text-[9px] leading-none opacity-90">${(info.minutes / 60).toFixed(1)}h</span>`;  
+        }  
+  
+        const ringClass = isToday ? 'ring-2 ring-blue-500 ring-offset-1 dark:ring-offset-slate-900' : '';  
+  
+        grid.innerHTML += `  
+          <div class="h-11 rounded-xl flex flex-col items-center justify-center text-xs ${cellClass} ${ringClass}">  
+            <span>${day}</span>  
+            ${subText}  
+          </div>  
+        `;  
+      }  
+    }  
+  
+    function exportMonthCSV() {  
+      const year = state.reportDate.getFullYear();  
+      const month = state.reportDate.getMonth();  
+      const monthShifts = state.shifts.filter(s => {  
+        const d = new Date(s.date + 'T00:00:00');  
+        return d.getFullYear() === year && d.getMonth() === month;  
+      });  
+  
+      if (monthShifts.length === 0) {  
+        showToast('Nu există date de exportat pentru această lună.', 'error');  
+        return;  
+      }  
+  
+      const headers = ['Data', 'Ora Inceput', 'Ora Sfarsit', 'Loc Plecare', 'Loc Oprire', 'Pauza (min)', 'Ore Lucrate (Net)', 'Tip Zi'];  
+      const rows = monthShifts.map(sh => {  
+        const sTime = new Date(sh.startISO).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });  
+        const eTime = new Date(sh.endISO).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });  
+        const hrs = (sh.netMinutes / 60).toFixed(2);  
+        return [sh.date, sTime, eTime, `"${sh.startLoc}"`, `"${sh.endLoc}"`, sh.breakMin, hrs, sh.dayType].join(',');  
+      });  
+  
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');  
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });  
+      const url = URL.createObjectURL(blob);  
+      const a = document.createElement('a');  
+      a.href = url;  
+      a.download = `Pontaj-TruckLog-${year}-${pad2(month + 1)}.csv`;  
+      document.body.appendChild(a);  
+      a.click();  
+      document.body.removeChild(a);  
+      setTimeout(() => URL.revokeObjectURL(url), 1000);  
+      showToast('Raportul CSV/Excel a fost descărcat!');  
+    }  
+  
+    // =========================================================================  
+    // JSON BACKUP & RESTORE  
+    // =========================================================================  
+    function exportBackupJSON() {  
+      const backup = {  
+        exportedAt: new Date().toISOString(),  
+        shifts: state.shifts,  
+        stops: state.stops,  
+        places: state.places  
+      };  
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });  
+      const url = URL.createObjectURL(blob);  
+      const a = document.createElement('a');  
+      a.href = url;  
+      a.download = `TruckLog-Backup-${toLocalDateInputValue(new Date())}.json`;  
+      document.body.appendChild(a);  
+      a.click();  
+      document.body.removeChild(a);  
+      setTimeout(() => URL.revokeObjectURL(url), 1000);  
+      showToast('Backup salvat! Îl găsești în aplicația Fișiere (Files).');  
+    }  
+  
+    function importBackupJSON(event) {  
+      const file = event.target.files[0];  
+      if (!file) return;  
+      const reader = new FileReader();  
+      reader.onload = (e) => {  
+        try {  
+          const data = JSON.parse(e.target.result);  
+          if (Array.isArray(data.shifts)) state.shifts = data.shifts;  
+          if (Array.isArray(data.stops)) state.stops = data.stops;  
+          if (Array.isArray(data.places)) state.places = data.places;  
+          saveState();  
+          refreshAllViews();  
+          showToast('Date restaurate cu succes din backup!');  
+        } catch (err) {  
+          showToast('Fișier backup invalid.', 'error');  
+        }  
+      };  
+      reader.readAsText(file);  
+    }  
+  
+    // =========================================================================  
+    // RENDERING LISTS & NAVIGATION  
+    // =========================================================================  
+    function refreshAllViews() {  
+      renderShiftsList();  
+      renderStopsList();  
+      renderPlacesList();  
+      renderMonthlyReport();  
+      updatePlacesDatalist();  
+    }  
+  
+    function updatePlacesDatalist() {  
+      const dl = document.getElementById('saved-places-datalist');  
+      dl.innerHTML = state.places.map(p => `<option value="${escapeHTML(p.name)}">${escapeHTML(p.address)}</option>`).join('');  
+    }  
+  
+    function renderShiftsList() {  
+      const container = document.getElementById('shifts-list');  
+      document.getElementById('shifts-count-badge').textContent = `${state.shifts.length} ture`;  
+  
+      if (state.shifts.length === 0) {  
+        container.innerHTML = `  
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center border border-slate-200/80 dark:border-slate-800">  
+            <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">Niciun program înregistrat încă.</p>  
+            <p class="text-xs text-slate-400 mt-1">Apasă butonul verde START PROGRAM când începi tura.</p>  
+          </div>  
+        `;  
+        return;  
+      }  
+  
+      container.innerHTML = state.shifts.slice(0, 20).map(sh => {  
+        const start = new Date(sh.startISO);  
+        const end = new Date(sh.endISO);  
+        const dateFormatted = start.toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' });  
+        const timeRange = `${start.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })} – ${end.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}`;  
+        const netHours = (sh.netMinutes / 60).toFixed(2);  
+  
+        const badgeColor = sh.dayType === 'weekend'  
+          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300'  
+          : sh.dayType === 'disponibilitate'  
+            ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300'  
+            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300';  
+  
+        const typeText = sh.dayType === 'weekend' ? 'Weekend' : sh.dayType === 'disponibilitate' ? 'Disponibil' : 'Lucrătoare';  
+  
+        return `  
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2.5">  
+            <div class="flex items-center justify-between">  
+              <div class="flex items-center gap-2">  
+                <span class="text-sm font-extrabold capitalize">${dateFormatted}</span>  
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}">${typeText}</span>  
+              </div>  
+              <span class="font-mono text-sm font-extrabold text-blue-600 dark:text-blue-400">${netHours}h</span>  
+            </div>  
+  
+            <div class="text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between">  
+              <span class="font-mono font-semibold">${timeRange}</span>  
+              <span class="text-slate-400">Pauză: ${sh.breakMin}m</span>  
+            </div>  
+  
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">  
+              📍 ${escapeHTML(sh.startLoc)} → ${escapeHTML(sh.endLoc)}  
+            </div>  
+  
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">  
+              <button onclick="syncShiftToAppleCalendar('${sh.id}')" class="flex-1 py-2 px-3 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">  
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />  
+                </svg>  
+                <span>Apple Calendar</span>  
+              </button>  
+              <button onclick="deleteShift('${sh.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition" aria-label="Șterge">  
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">  
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />  
+                </svg>  
+              </button>  
+            </div>  
+          </div>  
+        `;  
+      }).join('');  
+    }  
+  
+    function renderStopsList() {  
+      const container = document.getElementById('stops-list');  
+      document.getElementById('stops-count-badge').textContent = `${state.stops.length} opriri`;  
+  
+      if (state.stops.length === 0) {  
+        container.innerHTML = `  
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center border border-slate-200/80 dark:border-slate-800">  
+            <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">Nicio încărcare sau descărcare adăugată.</p>  
+            <p class="text-xs text-slate-400 mt-1">Completează formularul de mai sus pentru a salva o cursă și a o trimite în calendar.</p>  
+          </div>  
+        `;  
+        return;  
+      }  
+  
+      container.innerHTML = state.stops.map(st => {  
+        const isLoad = st.type === 'incarcare';  
+        const pillClass = isLoad  
+          ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300'  
+          : 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300';  
+        const pillLabel = isLoad ? '⬆️ ÎNCĂRCARE' : '⬇️ DESCĂRCARE';  
+  
+        return `  
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2">  
+            <div class="flex items-center justify-between gap-2">  
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${pillClass}">${pillLabel}</span>  
+              <span class="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">${st.date} • ${st.time}</span>  
+            </div>  
+  
+            <div>  
+              <h3 class="text-sm font-extrabold">${escapeHTML(st.company)}</h3>  
+              ${st.address ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHTML(st.address)}</p>` : ''}  
+            </div>  
+  
+            ${(st.ref || st.notes) ? `  
+              <div class="flex flex-wrap gap-1.5 pt-0.5">  
+                ${st.ref ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-mono font-semibold">CMR/Ref: ${escapeHTML(st.ref)}</span>` : ''}  
+                ${st.notes ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-medium">${escapeHTML(st.notes)}</span>` : ''}  
+              </div>  
+            ` : ''}  
+  
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">  
+              <button onclick="openInMaps('${escapeHTML(st.address || st.company)}')" class="flex-1 py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition">  
+                <span>🧭 Hărți</span>  
+              </button>  
+              <button onclick="syncStopToAppleCalendar('${st.id}')" class="flex-1 py-2 px-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition">  
+                <span>📅 Calendar</span>  
+              </button>  
+              <button onclick="deleteStop('${st.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-500 transition" aria-label="Șterge">  
+                ✕  
+              </button>  
+            </div>  
+          </div>  
+        `;  
+      }).join('');  
+    }  
+  
+    function renderPlacesList() {  
+      const container = document.getElementById('places-list');  
+      const query = (document.getElementById('places-search').value || '').toLowerCase();  
+  
+      const filtered = state.places.filter(p =>  
+        p.name.toLowerCase().includes(query) ||  
+        (p.address && p.address.toLowerCase().includes(query)) ||  
+        (p.notes && p.notes.toLowerCase().includes(query))  
+      );  
+  
+      if (filtered.length === 0) {  
+        container.innerHTML = `  
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center border border-slate-200/80 dark:border-slate-800">  
+            <p class="text-sm font-semibold text-slate-500">Niciun loc găsit în agendă.</p>  
+          </div>  
+        `;  
+        return;  
+      }  
+  
+      container.innerHTML = filtered.map(pl => `  
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-2">  
+          <div class="flex items-start justify-between gap-2">  
+            <div>  
+              <h3 class="text-sm font-extrabold">${escapeHTML(pl.name)}</h3>  
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHTML(pl.address)}</p>  
+            </div>  
+            <button onclick="deletePlace('${pl.id}')" class="text-xs text-slate-400 hover:text-rose-500 p-1" aria-label="Șterge">✕</button>  
+          </div>  
+  
+          <div class="flex flex-wrap gap-1.5">  
+            ${pl.code ? `<span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[11px] font-semibold">🔑 ${escapeHTML(pl.code)}</span>` : ''}  
+            ${pl.hours ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold">🕒 ${escapeHTML(pl.hours)}</span>` : ''}  
+          </div>  
+  
+          ${pl.notes ? `<p class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 p-2 rounded-xl">${escapeHTML(pl.notes)}</p>` : ''}  
+  
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2">  
+            <button onclick="usePlaceInStop('${pl.id}')" class="py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold active:scale-95 transition">  
+              + Folosește în Cursă  
+            </button>  
+            <button onclick="openInMaps('${escapeHTML(pl.address)}')" class="py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold active:scale-95 transition">  
+              🧭 Navighează (Maps)  
+            </button>  
+          </div>  
+        </div>  
+      `).join('');  
+    }  
+  
+    function switchTab(tabName) {  
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));  
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');  
+  
+      document.querySelectorAll('.nav-btn').forEach(btn => {  
+        btn.classList.remove('text-blue-600', 'dark:text-blue-400');  
+        btn.classList.add('text-slate-500', 'dark:text-slate-400');  
+      });  
+      const activeBtn = document.getElementById(`nav-${tabName}`);  
+      activeBtn.classList.remove('text-slate-500', 'dark:text-slate-400');  
+      activeBtn.classList.add('text-blue-600', 'dark:text-blue-400');  
+  
+      if (tabName === 'raport') {  
+        renderMonthlyReport();  
+      }  
+      window.scrollTo({ top: 0, behavior: 'smooth' });  
+    }  
+  
+    // =========================================================================  
+    // HELPERS & TOAST NOTIFICATIONS  
+    // =========================================================================  
+    let toastTimeout;  
+    function showToast(msg, type = 'success') {  
+      const container = document.getElementById('toast-container');  
+      const icon = document.getElementById('toast-icon');  
+      const text = document.getElementById('toast-message');  
+  
+      text.textContent = msg;  
+      icon.innerHTML = type === 'error'  
+        ? '<svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>'  
+        : '<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';  
+  
+      container.classList.remove('opacity-0', '-translate-y-4');  
+      container.classList.add('opacity-100', 'translate-y-0');  
+  
+      clearTimeout(toastTimeout);  
+      toastTimeout = setTimeout(() => {  
+        container.classList.add('opacity-0', '-translate-y-4');  
+        container.classList.remove('opacity-100', 'translate-y-0');  
+      }, 3500);  
+    }  
+  
+    function pad2(n) {  
+      return String(n).padStart(2, '0');  
+    }  
+  
+    function toLocalDateInputValue(d) {  
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;  
+    }  
+  
+    function toLocalTimeInputValue(d) {  
+      return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;  
+    }  
+  
+    function escapeHTML(str) {  
+      return String(str || '')  
+        .replace(/&/g, '&amp;')  
+        .replace(/</g, '&lt;')  
+        .replace(/>/g, '&gt;')  
+        .replace(/"/g, '&quot;')  
+        .replace(/'/g, '&#39;');  
+    }  
+  </script>  
+</body>  
+</html>  
