@@ -33,6 +33,12 @@ main{padding:1rem 1rem calc(env(safe-area-inset-bottom,0px) + 5.5rem);max-width:
 .btn{border-radius:.45rem;padding:.7rem 1rem;font-weight:700;font-size:.95rem;border:1px solid var(--line);background:var(--inp);color:var(--ink)}
 .btn.acc{background:var(--acc);color:var(--on);border-color:var(--acc)}
 .btn.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.ic{background:var(--inp);border:1px solid var(--line);border-radius:.45rem;padding:.5rem .6rem}
+.lk{color:var(--acc);font-size:.8rem;font-weight:700;padding:.3rem .5rem}
+.sm{padding:.65rem .7rem;font-size:.85rem}
+#sheet{display:none;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);align-items:flex-end;justify-content:center}
+#sheet.on{display:flex}
+#sheetBody{width:100%;max-width:640px;border-radius:.9rem .9rem 0 0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 1rem)}
 .btn.stop{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn:active{transform:scale(.98)}
 .btn:disabled{opacity:.6}
@@ -76,15 +82,15 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
       <div class="text-right mut text-sm">Început<div id="startAt" class="hd text-xl" style="color:var(--ink)">--:--</div></div>
     </div>
     <div class="bar mt-4"><i id="barFill"></i></div>
-    <div id="barTxt" class="mut text-sm mt-1">0.0h / 13h (Max 15h)</div>
+    <div id="barTxt" class="mut text-sm mt-1">0.0h / 13h (Max 15h)</div><div class="grid grid-cols-2 gap-2 mt-3"><div class="ic" style="border-left:4px solid #f5c400"><div class="text-xs font-bold" style="color:#e0b000">PAUZĂ 9 ORE</div><div class="mut text-xs mt-1">Începe până la</div><div id="i9a" class="hd text-xl font-bold">--:--</div><div class="mut text-xs mt-1">Dacă te oprești acum, revii la</div><div id="i9b" class="hd text-lg">--:--</div></div><div class="ic" style="border-left:4px solid var(--ok)"><div class="text-xs font-bold" style="color:var(--ok)">PAUZĂ 11 ORE</div><div class="mut text-xs mt-1">Începe până la</div><div id="i11a" class="hd text-xl font-bold">--:--</div><div class="mut text-xs mt-1">Dacă te oprești acum, revii la</div><div id="i11b" class="hd text-lg">--:--</div></div></div>
     <button id="toggle" class="btn acc big mt-4">START PROGRAM DE LUCRU</button>
   </div>
 
   <div class="card">
     <label class="lbl !mt-0" for="from">Loc Plecare / Început</label>
-    <div class="flex gap-2"><input id="from" class="inp" placeholder="Localitate, stradă"><button class="btn" onclick="gps('from',this)">GPS Actual</button></div>
+    <div class="flex gap-2"><input id="from" class="inp" placeholder="Localitate, stradă"><button class="btn" onclick="gps('from',this,'fromC')">GPS Actual</button></div><div class="flex gap-2 mt-2"><input id="fromC" class="inp min-w-0" placeholder="Coordonate GPS (lat, lon)" inputmode="decimal"><button type="button" class="btn sm" onclick="cpf('fromC')">Copiază</button><button type="button" class="btn sm" onclick="snf('fromC')">Trimite</button></div>
     <label class="lbl" for="to">Loc Oprire / Final</label>
-    <div class="flex gap-2"><input id="to" class="inp" placeholder="Localitate, stradă"><button class="btn" onclick="gps('to',this)">GPS Actual</button></div>
+    <div class="flex gap-2"><input id="to" class="inp" placeholder="Localitate, stradă"><button class="btn" onclick="gps('to',this,'toC')">GPS Actual</button></div><div class="flex gap-2 mt-2"><input id="toC" class="inp min-w-0" placeholder="Coordonate GPS (lat, lon)" inputmode="decimal"><button type="button" class="btn sm" onclick="cpf('toC')">Copiază</button><button type="button" class="btn sm" onclick="snf('toC')">Trimite</button></div>
     <div class="grid grid-cols-2 gap-3">
       <div><div class="lbl">Pauză / Odihnă Zilnică</div><div class="grid grid-cols-2 gap-2"><button type="button" class="btn rb" data-r="9">9 ore</button><button type="button" class="btn rb" data-r="11">11 ore</button></div></div>
       <div><label class="lbl" for="dtype">Tip Zi Pontaj</label>
@@ -97,7 +103,7 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
       <summary>+ Adaugă manual un program trecut</summary>
       <div class="grid grid-cols-2 gap-3">
         <div><label class="lbl" for="mDate">Data</label><input id="mDate" type="date" class="inp"></div>
-        <div><label class="lbl" for="mHours">Durata (ore)</label><input id="mHours" type="number" step="0.25" min="0" inputmode="decimal" class="inp" placeholder="ex. 11.5"></div>
+        <div><label class="lbl" for="mStart">Ora început (opțional)</label><input id="mStart" type="time" class="inp"></div><div><label class="lbl" for="mEnd">Ora sfârșit (opțional)</label><input id="mEnd" type="time" class="inp"></div>
       </div>
       <label class="lbl" for="mFrom">Plecare</label><input id="mFrom" class="inp">
       <label class="lbl" for="mTo">Sosire</label><input id="mTo" class="inp"><label class="lbl" for="mRest">Pauză / Odihnă zilnică</label><select id="mRest" class="inp"><option value="0">Fără</option><option value="9">9 ore</option><option value="11">11 ore</option></select><label class="flex items-center gap-3 mt-3 font-semibold"><input id="mSp" type="checkbox" class="w-5 h-5" style="accent-color:var(--acc)"> Am avut transport special</label><div id="mDims" hidden><div class="lbl">Dimensiuni transport special (metri)</div><div class="grid grid-cols-3 gap-2"><input id="mL" type="number" step="0.01" min="0" inputmode="decimal" class="inp" placeholder="Lungime (L)" aria-label="Lungime (L)"><input id="mWd" type="number" step="0.01" min="0" inputmode="decimal" class="inp" placeholder="Lățime (l)" aria-label="Lățime (l)"><input id="mH" type="number" step="0.01" min="0" inputmode="decimal" class="inp" placeholder="Înălțime (H)" aria-label="Înălțime (H)"></div></div>
@@ -120,8 +126,8 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
   <div class="card">
     <h2 class="hd text-xl font-bold">Cursă nouă</h2>
     <label class="flex items-center gap-3 mt-3 font-semibold"><input id="cSp" type="checkbox" class="w-5 h-5" style="accent-color:var(--acc)"> Transport Special / Agabaritic</label>
-    <label class="lbl" for="cLoad">Încărcare</label><input id="cLoad" class="inp" placeholder="Loc încărcare">
-    <label class="lbl" for="cUnload">Descărcare</label><input id="cUnload" class="inp" placeholder="Loc descărcare">
+    <label class="lbl" for="cLoad">Încărcare</label><input id="cLoad" class="inp" placeholder="Loc încărcare"><div id="xLoad"></div><button type="button" id="bLoad" class="del" onclick="addX('xLoad','Încărcare')">+ Adaugă încărcare</button>
+    <label class="lbl" for="cUnload">Descărcare</label><input id="cUnload" class="inp" placeholder="Loc descărcare"><div id="xUnload"></div><button type="button" id="bUnload" class="del" onclick="addX('xUnload','Descărcare')">+ Adaugă descărcare</button>
     <label class="lbl" for="cW">Greutate (tone)</label><input id="cW" type="number" step="0.1" min="0" inputmode="decimal" class="inp">
     <label class="lbl" for="cNotes">Mașină Însoțitoare / Note</label><input id="cNotes" class="inp" placeholder="Număr însoțitor, observații">
     <div class="lbl">Dimensiuni Încărcătură (metri)</div>
@@ -140,12 +146,12 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
   <div class="card">
     <label class="lbl !mt-0" for="rMonth">Luna</label>
     <input id="rMonth" type="month" class="inp">
-    <div class="grid grid-cols-3 gap-2 mt-4 text-center">
+    <div class="grid grid-cols-2 gap-2 mt-4 text-center">
       <div><div class="hd text-4xl font-bold" id="rWork">0</div><div class="mut text-xs font-semibold">Zile Lucrate</div></div>
       <div><div class="hd text-4xl font-bold" id="rWk">0</div><div class="mut text-xs font-semibold">Weekend (S-D)</div></div>
-      <div><div class="hd text-4xl font-bold" id="rHrs">0</div><div class="mut text-xs font-semibold">Total Ore</div></div>
+      
     </div>
-    <p class="mut text-xs mt-3">Orele sunt durata programelor; zilele cu transport special și odihnă zilnică sunt marcate.</p>
+    <p class="mut text-xs mt-3">Zilele cu transport special și odihnă zilnică sunt marcate.</p>
   </div>
   <div class="card"><h2 class="hd text-xl font-bold mb-1">Detaliu pe zile</h2><div id="rList"></div></div>
 </section>
@@ -155,7 +161,7 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
   <div class="card">
     <h2 class="hd text-xl font-bold">Loc nou</h2>
     <label class="lbl" for="pName">Nume loc</label><input id="pName" class="inp" placeholder="ex. Depozit Cluj, Autohof Nürnberg">
-    <label class="lbl" for="pAddr">Adresă</label><div class="flex gap-2"><input id="pAddr" class="inp" placeholder="Localitate, stradă"><button class="btn" onclick="gps('pAddr',this,'pCoord')">GPS Actual</button></div><label class="lbl" for="pCoord">Coordonate GPS</label><input id="pCoord" class="inp" placeholder="lat, lon" inputmode="decimal"><label class="lbl" for="pType">Tip</label>
+    <label class="lbl" for="pAddr">Adresă</label><div class="flex gap-2"><input id="pAddr" class="inp" placeholder="Localitate, stradă"><button class="btn" onclick="gps('pAddr',this,'pCoord')">GPS Actual</button></div><label class="lbl" for="pCoord">Coordonate GPS</label><div class="flex gap-2"><input id="pCoord" class="inp min-w-0" placeholder="lat, lon" inputmode="decimal"><button type="button" class="btn sm" onclick="cpf('pCoord')">Copiază</button><button type="button" class="btn sm" onclick="snf('pCoord')">Trimite</button></div><label class="lbl" for="pType">Tip</label>
     <select id="pType" class="inp"><option>Încărcare / Rampă</option><option>Descărcare</option><option>Parcare / Autohof</option><option>Service / Spălătorie</option></select>
     <label class="lbl" for="pNote">Observații / rampe / acces</label><textarea id="pNote" rows="3" class="inp" placeholder="Rampa 4, poartă 2, program 6-18, înălțime max 4 m"></textarea>
     <button id="pAdd" class="btn acc w-full mt-4">Salvează locul</button>
@@ -164,6 +170,7 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
 </section>
 </main>
 
+<div id="sheet"><div id="sheetBody" class="card !mb-0"></div></div>
 <div id="toast" role="status"></div>
 <nav class="nav" id="nav">
   <button data-t="pontaj" class="on"><span>⏱</span>Pontaj</button>
@@ -186,7 +193,7 @@ function isWk(d){var g=d.getDay();return g===0||g===6}
 function load(){
   var o=null;try{o=JSON.parse(store.get(KEY))}catch(e){}
   D=Object.assign({shifts:[],trips:[],places:[],active:null,theme:'dark',draft:null},o||{});
-  if(!D.draft)D.draft={from:'',to:'',rest:0,type:isWk(new Date())?'W':'L'};
+  if(!D.draft)D.draft={from:'',fromC:'',to:'',toC:'',rest:0,type:isWk(new Date())?'W':'L'};
   ['shifts','trips','places'].forEach(function(k){if(!Array.isArray(D[k]))D[k]=[]});
 }
 function save(){try{store.set(KEY,JSON.stringify(D))}catch(e){}}
@@ -195,7 +202,8 @@ function p2(n){return n<10?'0'+n:''+n}
 function hms(ms){ms=Math.max(0,Math.floor(ms/1000));return p2(Math.floor(ms/3600))+':'+p2(Math.floor(ms%3600/60))+':'+p2(ms%60)}
 function hm(ts){var d=new Date(ts);return p2(d.getHours())+':'+p2(d.getMinutes())}
 function ymd(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
-function fmtD(s){var a=s.split('-');return a[2]+'.'+a[1]+'.'+a[0]}
+function fmtD(s){var a=s.split('-');return a[2]+'/'+a[1]+'/'+a[0]}
+function fdt(ts,n){var d=new Date(ts),s=hm(ts);return d.toDateString()===n.toDateString()?s:s+' · '+fmtD(ymd(d))}
 function nf(n){return (Math.round(n*10)/10).toString().replace('.',',')}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 var tt,armed=null,at;
@@ -221,34 +229,40 @@ $('nav').onclick=function(e){
 function tick(){
   var n=new Date();
   $('clock').textContent=p2(n.getHours())+':'+p2(n.getMinutes())+':'+p2(n.getSeconds());
-  $('date').textContent=n.toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('date').textContent=n.toLocaleDateString('ro-RO',{weekday:'long'})+', '+fmtD(ymd(n));
   var a=D.active,el=a?n.getTime()-a.start:0,h=el/3600000;
   $('timer').textContent=hms(el);
   $('barFill').style.width=Math.min(100,h/15*100)+'%';
   $('barFill').style.background=h>15?'var(--bad)':h>13?'var(--acc)':'var(--ok)';
   $('barTxt').textContent=h.toFixed(1)+'h / 13h (Max 15h)';
+  var HR=3600000,now=n.getTime();
+  $('i9a').textContent=a?fdt(a.start+15*HR,n):'--:--';$('i11a').textContent=a?fdt(a.start+13*HR,n):'--:--';
+  $('i9b').textContent=a?fdt(now+9*HR,n):'--:--';$('i11b').textContent=a?fdt(now+11*HR,n):'--:--';
 }
 function renderToggle(){
   var a=D.active,b=$('toggle');
   b.textContent=a?'STOP PROGRAM DE LUCRU':'START PROGRAM DE LUCRU';
-  b.className='btn big mt-4 '+(a?'stop':'acc');
+  b.className='btn big mt-4 '+(a?'stop':'acc')+((a&&!(+D.draft.rest))?' opacity-50':'');
   $('stat').textContent=a?'Program activ':'Program oprit';
   $('startAt').textContent=a?hm(a.start):'--:--';
 }
 $('toggle').onclick=function(){
   if(!D.active){D.active={start:Date.now()};save();renderToggle();tick();return}
+  if(!(+D.draft.rest)){toast('Alege pauza de 9 sau 11 ore ca să poți opri programul');[].forEach.call(document.querySelectorAll('.rb'),function(b){b.style.borderColor='var(--bad)';setTimeout(function(){b.style.borderColor=''},1800)});var rb=document.querySelector('.rb');if(rb&&rb.scrollIntoView)rb.scrollIntoView({block:'center',behavior:'smooth'});return}
   var end=Date.now(),s=D.active.start,dr=D.draft,pause=0;
-  D.shifts.push({id:uid(),date:ymd(new Date(s)),start:s,end:end,hours:(end-s)/3600000,pause:pause,rest:+dr.rest||0,from:dr.from,to:dr.to,type:dr.type});
-  D.active=null;D.draft.from=dr.to;D.draft.to='';D.draft.rest=0;
+  D.shifts.push({id:uid(),date:ymd(new Date(s)),start:s,end:end,hours:(end-s)/3600000,pause:pause,rest:+dr.rest||0,from:dr.from,fromC:dr.fromC||'',to:dr.to,toC:dr.toC||'',type:dr.type});
+  D.active=null;D.draft.from=dr.to;D.draft.fromC=dr.toC||'';D.draft.to='';D.draft.toC='';D.draft.rest=0;
   save();syncFields();renderToggle();tick();renderShifts();toast('Program salvat');
 };
 
 /* Câmpuri pontaj */
-function syncFields(){$('from').value=D.draft.from;$('to').value=D.draft.to;$('dtype').value=D.draft.type;syncRest()}
+function syncFields(){$('from').value=D.draft.from;$('to').value=D.draft.to;$('fromC').value=D.draft.fromC||'';$('toC').value=D.draft.toC||'';$('dtype').value=D.draft.type;syncRest()}
 function syncRest(){[].forEach.call(document.querySelectorAll('.rb'),function(b){b.classList.toggle('on',(+D.draft.rest||0)===+b.getAttribute('data-r'))})}
 $('from').oninput=function(){D.draft.from=this.value;save()};
+$('fromC').oninput=function(){D.draft.fromC=this.value;save()};
+$('toC').oninput=function(){D.draft.toC=this.value;save()};
 $('to').oninput=function(){D.draft.to=this.value;save()};
-[].forEach.call(document.querySelectorAll('.rb'),function(b){b.onclick=function(){var r=+b.getAttribute('data-r');D.draft.rest=(+D.draft.rest===r)?0:r;save();syncRest()}});
+[].forEach.call(document.querySelectorAll('.rb'),function(b){b.onclick=function(){var r=+b.getAttribute('data-r');D.draft.rest=(+D.draft.rest===r)?0:r;save();syncRest();renderToggle()}});
 $('dtype').onchange=function(){D.draft.type=this.value;save()};
 
 /* GPS */
@@ -274,13 +288,36 @@ window.gps=function(id,btn,cid){
   },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 };
 
+/* Coordonate: copiere + trimitere */
+function cparse(s){var m=/(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)/.exec(String(s||''));if(!m)return null;return(Math.abs(+m[1])<=90&&Math.abs(+m[2])<=180)?[m[1],m[2]]:null}
+function fbCopy(t){try{var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(a);a.focus();a.select();a.setSelectionRange(0,t.length);var ok=document.execCommand('copy');document.body.removeChild(a);return ok}catch(e){return false}}
+window.cp=function(t){t=String(t||'').trim();if(!t){toast('Nu sunt coordonate de copiat');return}
+  var done=function(ok){toast(ok?'Copiat: '+t:'Nu s-a putut copia. Ține apăsat pe câmp și copiază manual.')};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){done(true)},function(){done(fbCopy(t))});return}}catch(e){}
+  done(fbCopy(t))};
+window.cpf=function(id){cp($(id).value)};window.cpv=function(b){cp(b.getAttribute('data-c'))};
+function closeSheet(){$('sheet').classList.remove('on')}
+$('sheet').onclick=function(e){if(e.target===this)closeSheet()};
+window.sn=function(t){var c=cparse(t);if(!c){toast('Coordonate invalide. Folosește formatul lat, lon');return}
+  var ll=c[0]+','+c[1],g='https://www.google.com/maps/search/?api=1&query='+ll;
+  var L=[['Google Maps',g],['Waze','https://waze.com/ul?ll='+ll+'&navigate=yes'],['Apple Maps','https://maps.apple.com/?ll='+ll+'&q='+ll],['TomTom','tomtomgo://x-callback-url/navigate?destination='+ll],['Sygic','com.sygic.aura://coordinate|'+c[1]+'|'+c[0]+'|drive']];
+  var h='<div class="hd text-xl font-bold">Trimite către</div><div class="mut text-sm mb-3">'+esc(ll)+'</div>'+L.map(function(x){return '<a class="btn block text-center mb-2" target="_blank" rel="noopener" href="'+esc(x[1])+'">'+x[0]+'</a>'}).join('');
+  if(navigator.share)h+='<button class="btn block w-full mb-2" id="shShare">Partajează…</button>';
+  h+='<button class="btn block w-full" id="shClose">Închide</button>';
+  $('sheetBody').innerHTML=h;$('sheet').classList.add('on');
+  $('shClose').onclick=closeSheet;
+  if($('shShare'))$('shShare').onclick=function(){try{navigator.share({title:'Coordonate GPS',text:ll+' '+g}).catch(function(){})}catch(e){}};
+};
+window.snf=function(id){sn($(id).value)};window.snv=function(b){sn(b.getAttribute('data-c'))};
+function cbs(c){var a=esc(c);return ' <button class="lk" data-c="'+a+'" onclick="cpv(this)">Copiază</button><button class="lk" data-c="'+a+'" onclick="snv(this)">Trimite</button>'}
+
 /* Istoric programe */
 function net(s){return Math.max(0,s.hours-(s.pause||0)/60)}
 function renderShifts(){
   var l=D.shifts.slice().sort(function(a,b){return b.start-a.start}).slice(0,20);
   $('shiftList').innerHTML=l.length?l.map(function(s){
     return '<div class="row flex justify-between gap-2"><div><div class="font-semibold">'+fmtD(s.date)+(s.special?' <span class="tag">SPECIAL</span>':'')+(s.rest?' <span class="tag">ODIHNĂ '+s.rest+'h</span>':'')+' <span class="tag">'+(s.type==='W'?'S-D':'L-V')+'</span></div>'+
-    '<div class="mut text-sm">'+hm(s.start)+' – '+hm(s.end)+' · '+nf(s.hours)+'h'+(s.pause?' · pauză '+s.pause+' min':'')+'</div>'+(dimStr(s.dims||{})?'<div class="text-sm">Dimensiuni special: '+esc(dimStr(s.dims||{}))+'</div>':'')+
+    '<div class="mut text-sm">'+(s.nt?'--:--':hm(s.start))+' – '+(s.end>s.start?hm(s.end):'—')+(s.pause?' · pauză '+s.pause+' min':'')+'</div>'+(dimStr(s.dims||{})?'<div class="text-sm">Dimensiuni special: '+esc(dimStr(s.dims||{}))+'</div>':'')+(s.fromC?'<div class="mut text-xs">Plecare GPS: '+esc(s.fromC)+cbs(s.fromC)+'</div>':'')+(s.toC?'<div class="mut text-xs">Oprire GPS: '+esc(s.toC)+cbs(s.toC)+'</div>':'')+
     '<div class="text-sm">'+esc(s.from||'—')+' → '+esc(s.to||'—')+'</div></div>'+
     '<button class="del" onclick="delShift(\''+s.id+'\')">Șterge</button></div>';
   }).join(''):'<div class="empty">Niciun program salvat. Apasă START la începutul turei.</div>';
@@ -288,12 +325,12 @@ function renderShifts(){
 window.delShift=function(id){if(!arm(id))return;D.shifts=D.shifts.filter(function(s){return s.id!==id});save();renderShifts();renderReport()};
 $('mSp').onchange=function(){$('mDims').hidden=!this.checked};
 $('mAdd').onclick=function(){
-  var d=$('mDate').value,h=parseFloat($('mHours').value);
-  if(!d||!(h>0)){toast('Completează data și durata în ore');return}
-  var st=new Date(d+'T08:00:00').getTime();
-  D.shifts.push({id:uid(),date:d,start:st,end:st+h*3600000,hours:h,pause:0,rest:parseInt($('mRest').value,10)||0,special:$('mSp').checked,dims:$('mSp').checked?{L:$('mL').value,Wd:$('mWd').value,H:$('mH').value}:null,from:$('mFrom').value.trim(),to:$('mTo').value.trim(),type:isWk(new Date(d+'T12:00:00'))?'W':'L'});
+  var d=$('mDate').value,tm=$('mStart').value,te=$('mEnd').value;
+  if(!d){toast('Alege data programului');return}
+  var st=new Date(d+'T'+(tm||'00:00')+':00').getTime(),en=te?new Date(d+'T'+te+':00').getTime():st;if(en<st)en+=86400000;
+  D.shifts.push({id:uid(),date:d,start:st,end:en,nt:!tm,hours:(en-st)/3600000,pause:0,rest:parseInt($('mRest').value,10)||0,special:$('mSp').checked,dims:$('mSp').checked?{L:$('mL').value,Wd:$('mWd').value,H:$('mH').value}:null,from:$('mFrom').value.trim(),to:$('mTo').value.trim(),type:isWk(new Date(d+'T12:00:00'))?'W':'L'});
   save();renderShifts();renderReport();
-  ['mDate','mHours','mFrom','mTo'].forEach(function(i){$(i).value=''});
+  ['mDate','mStart','mEnd','mFrom','mTo'].forEach(function(i){$(i).value=''});
   $('mRest').value='0';$('mSp').checked=false;$('mDims').hidden=true;['mL','mWd','mH'].forEach(function(i){$(i).value=''});toast('Program adăugat');
 };
 
@@ -306,8 +343,8 @@ function renderTrips(){
   $('tripList').innerHTML=l.length?l.map(function(t){
     var d=dimStr(t);
     return '<div class="row flex justify-between gap-2 '+(t.special?'sp':'')+'"><div>'+
-    (t.special?'<span class="tag">TRANSPORT SPECIAL</span> ':'')+'<span class="mut text-xs">'+new Date(t.ts).toLocaleDateString('ro-RO')+'</span>'+
-    '<div class="font-semibold">'+esc(t.load||'—')+' → '+esc(t.unload||'—')+'</div>'+
+    (t.special?'<span class="tag">TRANSPORT SPECIAL</span> ':'')+'<span class="mut text-xs">'+fmtD(ymd(new Date(t.ts)))+'</span>'+
+    '<div class="font-semibold">'+esc([t.load].concat(t.xl||[]).filter(Boolean).join(' + ')||'—')+' → '+esc([t.unload].concat(t.xu||[]).filter(Boolean).join(' + ')||'—')+'</div>'+
     (t.weight?'<div class="text-sm">Greutate: '+esc(t.weight)+' t</div>':'')+
     (d?'<div class="text-sm">Dimensiuni: '+esc(d)+'</div>':'')+
     (t.notes?'<div class="mut text-sm">'+esc(t.notes)+'</div>':'')+'</div>'+
@@ -315,11 +352,14 @@ function renderTrips(){
   }).join(''):'<div class="empty">Nicio cursă salvată. Completează formularul de mai sus.</div>';
 }
 window.delTrip=function(id){if(!arm(id))return;D.trips=D.trips.filter(function(t){return t.id!==id});save();renderTrips()};
+window.addX=function(w,lbl){var c=$(w);if(c.children.length>=2)return;var n=c.children.length+2,i=document.createElement('input');i.className='inp mt-2';i.placeholder=lbl+' '+n;i.setAttribute('aria-label',lbl+' '+n);c.appendChild(i);if(c.children.length>=2)$('b'+w.slice(1)).hidden=true;i.focus()};
+function xs(w){return [].map.call($(w).children,function(i){return i.value.trim()}).filter(Boolean)}
+function clearX(w){$(w).innerHTML='';$('b'+w.slice(1)).hidden=false}
 $('cAdd').onclick=function(){
-  var t={id:uid(),ts:Date.now(),special:$('cSp').checked,load:$('cLoad').value.trim(),unload:$('cUnload').value.trim(),weight:$('cW').value,notes:$('cNotes').value.trim(),L:$('cL').value,Wd:$('cWd').value,H:$('cH').value};
+  var t={id:uid(),ts:Date.now(),special:$('cSp').checked,load:$('cLoad').value.trim(),unload:$('cUnload').value.trim(),xl:xs('xLoad'),xu:xs('xUnload'),weight:$('cW').value,notes:$('cNotes').value.trim(),L:$('cL').value,Wd:$('cWd').value,H:$('cH').value};
   if(!t.load&&!t.unload){toast('Completează încărcarea sau descărcarea');return}
   D.trips.push(t);save();renderTrips();
-  ['cLoad','cUnload','cW','cNotes','cL','cWd','cH'].forEach(function(i){$(i).value=''});$('cSp').checked=false;
+  ['cLoad','cUnload','cW','cNotes','cL','cWd','cH'].forEach(function(i){$(i).value=''});$('cSp').checked=false;clearX('xLoad');clearX('xUnload');
   toast('Cursă salvată');
 };
 
@@ -329,14 +369,14 @@ function renderReport(){
   var days={};
   D.shifts.forEach(function(s){
     if(s.date.slice(0,7)!==m)return;
-    var x=days[s.date]||(days[s.date]={type:s.type,h:0,n:0,sp:false,rest:0});x.h+=net(s);x.n++;x.sp=x.sp||!!s.special;if(s.dims){var ds=dimStr(s.dims);if(ds)x.dm=ds}x.rest=Math.max(x.rest,s.rest||0);
+    var x=days[s.date]||(days[s.date]={type:s.type,h:0,n:0,sp:false,rest:0});x.h+=net(s);x.n++;if(!s.nt)x.st=x.st?Math.min(x.st,s.start):s.start;x.sp=x.sp||!!s.special;if(s.dims){var ds=dimStr(s.dims);if(ds)x.dm=ds}x.rest=Math.max(x.rest,s.rest||0);
   });
   var keys=Object.keys(days).sort(),w=0,k=0,tot=0;
   keys.forEach(function(d){if(days[d].type==='W')k++;else w++;tot+=days[d].h});
-  $('rWork').textContent=w;$('rWk').textContent=k;$('rHrs').textContent=nf(tot);
+  $('rWork').textContent=w;$('rWk').textContent=k;
   $('rList').innerHTML=keys.length?keys.map(function(d){
     var x=days[d];
-    return '<div class="row flex justify-between"><div class="font-semibold">'+fmtD(d)+(x.sp?' <span class="tag">SPECIAL</span>':'')+(x.rest?' <span class="tag">ODIHNĂ '+x.rest+'h</span>':'')+' <span class="tag">'+(x.type==='W'?'S-D':'L-V')+'</span></div><div>'+nf(x.h)+' h'+(x.dm?'<div class="mut text-xs">'+esc(x.dm)+'</div>':'')+(x.n>1?' <span class="mut text-xs">('+x.n+' programe)</span>':'')+'</div></div>';
+    return '<div class="row flex justify-between"><div class="font-semibold">'+fmtD(d)+(x.sp?' <span class="tag">SPECIAL</span>':'')+(x.rest?' <span class="tag">ODIHNĂ '+x.rest+'h</span>':'')+' <span class="tag">'+(x.type==='W'?'S-D':'L-V')+'</span></div><div>'+'Început '+(x.st?hm(x.st):'--:--')+(x.dm?'<div class="mut text-xs">'+esc(x.dm)+'</div>':'')+(x.n>1?' <span class="mut text-xs">('+x.n+' programe)</span>':'')+'</div></div>';
   }).join(''):'<div class="empty">Nicio zi lucrată în luna selectată.</div>';
 }
 $('rMonth').onchange=renderReport;
@@ -345,7 +385,7 @@ $('rMonth').onchange=renderReport;
 function renderPlaces(){
   var l=D.places.slice().sort(function(a,b){return a.name.localeCompare(b.name,'ro')});
   $('pList').innerHTML=l.length?l.map(function(p){
-    return '<div class="row flex justify-between gap-2"><div><div class="font-semibold">'+esc(p.name)+'</div><span class="tag">'+esc(p.type)+'</span>'+(p.addr?'<div class="text-sm mt-1">'+esc(p.addr)+'</div>':'')+(p.coord?'<div class="text-sm mut">GPS: '+esc(p.coord)+' · <a style="color:var(--acc);font-weight:700" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+encodeURIComponent(p.coord)+'">Hărți</a></div>':'')+
+    return '<div class="row flex justify-between gap-2"><div><div class="font-semibold">'+esc(p.name)+'</div><span class="tag">'+esc(p.type)+'</span>'+(p.addr?'<div class="text-sm mt-1">'+esc(p.addr)+'</div>':'')+(p.coord?'<div class="text-sm mut">GPS: '+esc(p.coord)+''+cbs(p.coord)+'</div>':'')+
     (p.note?'<div class="mut text-sm mt-1" style="white-space:pre-wrap">'+esc(p.note)+'</div>':'')+'</div>'+
     '<button class="del" onclick="delPlace(\''+p.id+'\')">Șterge</button></div>';
   }).join(''):'<div class="empty">Niciun loc salvat. Adaugă rampe, parcări și servicii pe care le folosești.</div>';
