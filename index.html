@@ -32,6 +32,7 @@ main{padding:1rem 1rem calc(env(safe-area-inset-bottom,0px) + 5.5rem);max-width:
 .inp:focus{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 35%,transparent)}
 .btn{border-radius:.45rem;padding:.7rem 1rem;font-weight:700;font-size:.95rem;border:1px solid var(--line);background:var(--inp);color:var(--ink)}
 .btn.acc{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.btn.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
 .btn.stop{background:var(--bad);color:#fff;border-color:var(--bad)}
 .btn:active{transform:scale(.98)}
 .btn:disabled{opacity:.6}
@@ -85,7 +86,7 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
     <label class="lbl" for="to">Loc Oprire / Final</label>
     <div class="flex gap-2"><input id="to" class="inp" placeholder="Localitate, stradă"><button class="btn" onclick="gps('to',this)">GPS Actual</button></div>
     <div class="grid grid-cols-2 gap-3">
-      <div><label class="lbl" for="pause">Pauză Totală (min)</label><input id="pause" type="number" min="0" inputmode="numeric" class="inp"></div>
+      <div><div class="lbl">Pauză / Odihnă Zilnică</div><div class="grid grid-cols-2 gap-2"><button type="button" class="btn rb" data-r="9">9 ore</button><button type="button" class="btn rb" data-r="11">11 ore</button></div></div>
       <div><label class="lbl" for="dtype">Tip Zi Pontaj</label>
         <select id="dtype" class="inp"><option value="L">Zi Lucrătoare (L-V)</option><option value="W">Weekend (S-D)</option></select></div>
     </div>
@@ -99,7 +100,7 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
         <div><label class="lbl" for="mHours">Durata (ore)</label><input id="mHours" type="number" step="0.25" min="0" inputmode="decimal" class="inp" placeholder="ex. 11.5"></div>
       </div>
       <label class="lbl" for="mFrom">Plecare</label><input id="mFrom" class="inp">
-      <label class="lbl" for="mTo">Sosire</label><input id="mTo" class="inp">
+      <label class="lbl" for="mTo">Sosire</label><input id="mTo" class="inp"><label class="lbl" for="mRest">Pauză / Odihnă zilnică</label><select id="mRest" class="inp"><option value="0">Fără</option><option value="9">9 ore</option><option value="11">11 ore</option></select><label class="flex items-center gap-3 mt-3 font-semibold"><input id="mSp" type="checkbox" class="w-5 h-5" style="accent-color:var(--acc)"> Am avut transport special</label><div id="mDims" hidden><div class="lbl">Dimensiuni transport special (metri)</div><div class="grid grid-cols-3 gap-2"><input id="mL" type="number" step="0.01" min="0" inputmode="decimal" class="inp" placeholder="Lungime (L)" aria-label="Lungime (L)"><input id="mWd" type="number" step="0.01" min="0" inputmode="decimal" class="inp" placeholder="Lățime (l)" aria-label="Lățime (l)"><input id="mH" type="number" step="0.01" min="0" inputmode="decimal" class="inp" placeholder="Înălțime (H)" aria-label="Înălțime (H)"></div></div>
       <button id="mAdd" class="btn acc w-full mt-3">Salvează programul</button>
     </details>
   </div>
@@ -144,7 +145,7 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
       <div><div class="hd text-4xl font-bold" id="rWk">0</div><div class="mut text-xs font-semibold">Weekend (S-D)</div></div>
       <div><div class="hd text-4xl font-bold" id="rHrs">0</div><div class="mut text-xs font-semibold">Total Ore</div></div>
     </div>
-    <p class="mut text-xs mt-3">Orele sunt calculate ca durată program minus pauză.</p>
+    <p class="mut text-xs mt-3">Orele sunt durata programelor; zilele cu transport special și odihnă zilnică sunt marcate.</p>
   </div>
   <div class="card"><h2 class="hd text-xl font-bold mb-1">Detaliu pe zile</h2><div id="rList"></div></div>
 </section>
@@ -154,7 +155,7 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
   <div class="card">
     <h2 class="hd text-xl font-bold">Loc nou</h2>
     <label class="lbl" for="pName">Nume loc</label><input id="pName" class="inp" placeholder="ex. Depozit Cluj, Autohof Nürnberg">
-    <label class="lbl" for="pType">Tip</label>
+    <label class="lbl" for="pAddr">Adresă</label><div class="flex gap-2"><input id="pAddr" class="inp" placeholder="Localitate, stradă"><button class="btn" onclick="gps('pAddr',this,'pCoord')">GPS Actual</button></div><label class="lbl" for="pCoord">Coordonate GPS</label><input id="pCoord" class="inp" placeholder="lat, lon" inputmode="decimal"><label class="lbl" for="pType">Tip</label>
     <select id="pType" class="inp"><option>Încărcare / Rampă</option><option>Descărcare</option><option>Parcare / Autohof</option><option>Service / Spălătorie</option></select>
     <label class="lbl" for="pNote">Observații / rampe / acces</label><textarea id="pNote" rows="3" class="inp" placeholder="Rampa 4, poartă 2, program 6-18, înălțime max 4 m"></textarea>
     <button id="pAdd" class="btn acc w-full mt-4">Salvează locul</button>
@@ -185,7 +186,7 @@ function isWk(d){var g=d.getDay();return g===0||g===6}
 function load(){
   var o=null;try{o=JSON.parse(store.get(KEY))}catch(e){}
   D=Object.assign({shifts:[],trips:[],places:[],active:null,theme:'dark',draft:null},o||{});
-  if(!D.draft)D.draft={from:'',to:'',pause:45,type:isWk(new Date())?'W':'L'};
+  if(!D.draft)D.draft={from:'',to:'',rest:0,type:isWk(new Date())?'W':'L'};
   ['shifts','trips','places'].forEach(function(k){if(!Array.isArray(D[k]))D[k]=[]});
 }
 function save(){try{store.set(KEY,JSON.stringify(D))}catch(e){}}
@@ -236,28 +237,29 @@ function renderToggle(){
 }
 $('toggle').onclick=function(){
   if(!D.active){D.active={start:Date.now()};save();renderToggle();tick();return}
-  var end=Date.now(),s=D.active.start,dr=D.draft,pause=Math.max(0,parseInt(dr.pause,10)||0);
-  D.shifts.push({id:uid(),date:ymd(new Date(s)),start:s,end:end,hours:(end-s)/3600000,pause:pause,from:dr.from,to:dr.to,type:dr.type});
-  D.active=null;D.draft.from=dr.to;D.draft.to='';
+  var end=Date.now(),s=D.active.start,dr=D.draft,pause=0;
+  D.shifts.push({id:uid(),date:ymd(new Date(s)),start:s,end:end,hours:(end-s)/3600000,pause:pause,rest:+dr.rest||0,from:dr.from,to:dr.to,type:dr.type});
+  D.active=null;D.draft.from=dr.to;D.draft.to='';D.draft.rest=0;
   save();syncFields();renderToggle();tick();renderShifts();toast('Program salvat');
 };
 
 /* Câmpuri pontaj */
-function syncFields(){$('from').value=D.draft.from;$('to').value=D.draft.to;$('pause').value=D.draft.pause;$('dtype').value=D.draft.type}
+function syncFields(){$('from').value=D.draft.from;$('to').value=D.draft.to;$('dtype').value=D.draft.type;syncRest()}
+function syncRest(){[].forEach.call(document.querySelectorAll('.rb'),function(b){b.classList.toggle('on',(+D.draft.rest||0)===+b.getAttribute('data-r'))})}
 $('from').oninput=function(){D.draft.from=this.value;save()};
 $('to').oninput=function(){D.draft.to=this.value;save()};
-$('pause').oninput=function(){D.draft.pause=this.value;save()};
+[].forEach.call(document.querySelectorAll('.rb'),function(b){b.onclick=function(){var r=+b.getAttribute('data-r');D.draft.rest=(+D.draft.rest===r)?0:r;save();syncRest()}});
 $('dtype').onchange=function(){D.draft.type=this.value;save()};
 
 /* GPS */
-window.gps=function(id,btn){
+window.gps=function(id,btn,cid){
   var el=$(id),old=btn.textContent;
   if(!navigator.geolocation){toast('GPS indisponibil pe acest dispozitiv');return}
   btn.disabled=true;btn.textContent='Caut…';
   function done(){btn.disabled=false;btn.textContent=old}
   navigator.geolocation.getCurrentPosition(function(p){
-    var lat=p.coords.latitude.toFixed(5),lon=p.coords.longitude.toFixed(5),txt=lat+', '+lon;
-    function fin(){el.value=txt;el.dispatchEvent(new Event('input'));done()}
+    var lat=p.coords.latitude.toFixed(5),lon=p.coords.longitude.toFixed(5),co=lat+', '+lon,txt='';
+    function fin(){if(cid){$(cid).value=co;el.value=txt}else{el.value=txt?txt+' ('+co+')':co}el.dispatchEvent(new Event('input'));if(cid)$(cid).dispatchEvent(new Event('input'));toast('GPS: '+co);done()}
     try{
       var c=new AbortController(),t=setTimeout(function(){c.abort()},6000);
       fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=ro&lat='+lat+'&lon='+lon,{signal:c.signal})
@@ -277,21 +279,22 @@ function net(s){return Math.max(0,s.hours-(s.pause||0)/60)}
 function renderShifts(){
   var l=D.shifts.slice().sort(function(a,b){return b.start-a.start}).slice(0,20);
   $('shiftList').innerHTML=l.length?l.map(function(s){
-    return '<div class="row flex justify-between gap-2"><div><div class="font-semibold">'+fmtD(s.date)+' <span class="tag">'+(s.type==='W'?'S-D':'L-V')+'</span></div>'+
-    '<div class="mut text-sm">'+hm(s.start)+' – '+hm(s.end)+' · '+nf(s.hours)+'h · pauză '+(s.pause||0)+' min</div>'+
+    return '<div class="row flex justify-between gap-2"><div><div class="font-semibold">'+fmtD(s.date)+(s.special?' <span class="tag">SPECIAL</span>':'')+(s.rest?' <span class="tag">ODIHNĂ '+s.rest+'h</span>':'')+' <span class="tag">'+(s.type==='W'?'S-D':'L-V')+'</span></div>'+
+    '<div class="mut text-sm">'+hm(s.start)+' – '+hm(s.end)+' · '+nf(s.hours)+'h'+(s.pause?' · pauză '+s.pause+' min':'')+'</div>'+(dimStr(s.dims||{})?'<div class="text-sm">Dimensiuni special: '+esc(dimStr(s.dims||{}))+'</div>':'')+
     '<div class="text-sm">'+esc(s.from||'—')+' → '+esc(s.to||'—')+'</div></div>'+
     '<button class="del" onclick="delShift(\''+s.id+'\')">Șterge</button></div>';
   }).join(''):'<div class="empty">Niciun program salvat. Apasă START la începutul turei.</div>';
 }
 window.delShift=function(id){if(!arm(id))return;D.shifts=D.shifts.filter(function(s){return s.id!==id});save();renderShifts();renderReport()};
+$('mSp').onchange=function(){$('mDims').hidden=!this.checked};
 $('mAdd').onclick=function(){
   var d=$('mDate').value,h=parseFloat($('mHours').value);
   if(!d||!(h>0)){toast('Completează data și durata în ore');return}
   var st=new Date(d+'T08:00:00').getTime();
-  D.shifts.push({id:uid(),date:d,start:st,end:st+h*3600000,hours:h,pause:Math.max(0,parseInt(D.draft.pause,10)||0),from:$('mFrom').value.trim(),to:$('mTo').value.trim(),type:isWk(new Date(d+'T12:00:00'))?'W':'L'});
+  D.shifts.push({id:uid(),date:d,start:st,end:st+h*3600000,hours:h,pause:0,rest:parseInt($('mRest').value,10)||0,special:$('mSp').checked,dims:$('mSp').checked?{L:$('mL').value,Wd:$('mWd').value,H:$('mH').value}:null,from:$('mFrom').value.trim(),to:$('mTo').value.trim(),type:isWk(new Date(d+'T12:00:00'))?'W':'L'});
   save();renderShifts();renderReport();
   ['mDate','mHours','mFrom','mTo'].forEach(function(i){$(i).value=''});
-  toast('Program adăugat');
+  $('mRest').value='0';$('mSp').checked=false;$('mDims').hidden=true;['mL','mWd','mH'].forEach(function(i){$(i).value=''});toast('Program adăugat');
 };
 
 /* Curse */
@@ -326,14 +329,14 @@ function renderReport(){
   var days={};
   D.shifts.forEach(function(s){
     if(s.date.slice(0,7)!==m)return;
-    var x=days[s.date]||(days[s.date]={type:s.type,h:0,n:0});x.h+=net(s);x.n++;
+    var x=days[s.date]||(days[s.date]={type:s.type,h:0,n:0,sp:false,rest:0});x.h+=net(s);x.n++;x.sp=x.sp||!!s.special;if(s.dims){var ds=dimStr(s.dims);if(ds)x.dm=ds}x.rest=Math.max(x.rest,s.rest||0);
   });
   var keys=Object.keys(days).sort(),w=0,k=0,tot=0;
   keys.forEach(function(d){if(days[d].type==='W')k++;else w++;tot+=days[d].h});
   $('rWork').textContent=w;$('rWk').textContent=k;$('rHrs').textContent=nf(tot);
   $('rList').innerHTML=keys.length?keys.map(function(d){
     var x=days[d];
-    return '<div class="row flex justify-between"><div class="font-semibold">'+fmtD(d)+' <span class="tag">'+(x.type==='W'?'S-D':'L-V')+'</span></div><div>'+nf(x.h)+' h'+(x.n>1?' <span class="mut text-xs">('+x.n+' programe)</span>':'')+'</div></div>';
+    return '<div class="row flex justify-between"><div class="font-semibold">'+fmtD(d)+(x.sp?' <span class="tag">SPECIAL</span>':'')+(x.rest?' <span class="tag">ODIHNĂ '+x.rest+'h</span>':'')+' <span class="tag">'+(x.type==='W'?'S-D':'L-V')+'</span></div><div>'+nf(x.h)+' h'+(x.dm?'<div class="mut text-xs">'+esc(x.dm)+'</div>':'')+(x.n>1?' <span class="mut text-xs">('+x.n+' programe)</span>':'')+'</div></div>';
   }).join(''):'<div class="empty">Nicio zi lucrată în luna selectată.</div>';
 }
 $('rMonth').onchange=renderReport;
@@ -342,7 +345,7 @@ $('rMonth').onchange=renderReport;
 function renderPlaces(){
   var l=D.places.slice().sort(function(a,b){return a.name.localeCompare(b.name,'ro')});
   $('pList').innerHTML=l.length?l.map(function(p){
-    return '<div class="row flex justify-between gap-2"><div><div class="font-semibold">'+esc(p.name)+'</div><span class="tag">'+esc(p.type)+'</span>'+
+    return '<div class="row flex justify-between gap-2"><div><div class="font-semibold">'+esc(p.name)+'</div><span class="tag">'+esc(p.type)+'</span>'+(p.addr?'<div class="text-sm mt-1">'+esc(p.addr)+'</div>':'')+(p.coord?'<div class="text-sm mut">GPS: '+esc(p.coord)+' · <a style="color:var(--acc);font-weight:700" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+encodeURIComponent(p.coord)+'">Hărți</a></div>':'')+
     (p.note?'<div class="mut text-sm mt-1" style="white-space:pre-wrap">'+esc(p.note)+'</div>':'')+'</div>'+
     '<button class="del" onclick="delPlace(\''+p.id+'\')">Șterge</button></div>';
   }).join(''):'<div class="empty">Niciun loc salvat. Adaugă rampe, parcări și servicii pe care le folosești.</div>';
@@ -350,8 +353,8 @@ function renderPlaces(){
 window.delPlace=function(id){if(!arm(id))return;D.places=D.places.filter(function(p){return p.id!==id});save();renderPlaces()};
 $('pAdd').onclick=function(){
   var n=$('pName').value.trim();if(!n){toast('Scrie numele locului');return}
-  D.places.push({id:uid(),name:n,type:$('pType').value,note:$('pNote').value.trim()});
-  save();renderPlaces();$('pName').value='';$('pNote').value='';toast('Loc salvat');
+  D.places.push({id:uid(),name:n,type:$('pType').value,addr:$('pAddr').value.trim(),coord:$('pCoord').value.trim(),note:$('pNote').value.trim()});
+  save();renderPlaces();$('pName').value='';$('pNote').value='';$('pAddr').value='';$('pCoord').value='';toast('Loc salvat');
 };
 
 /* Instalare: manifest inline */
