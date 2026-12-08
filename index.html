@@ -21,7 +21,7 @@ html,body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-sys
 :root{box-sizing:border-box}
 .hd{font-family:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:2px solid var(--acc);padding:calc(env(safe-area-inset-top,0px) + .6rem) 1rem .6rem}
-.nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom,0px)}
 .nav button{padding:.55rem 0 .5rem;color:var(--mut);font-size:.72rem;font-weight:600;border-top:3px solid transparent}
 .nav button span{display:block;font-size:1.25rem;line-height:1.4}
 .nav button.on{color:var(--ink);border-top-color:var(--acc)}
@@ -125,6 +125,7 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
   </div>
   <div class="card">
     <h2 class="hd text-xl font-bold">Cursă nouă</h2>
+    <label class="lbl" for="cDate">Data cursei</label><input id="cDate" type="date" class="inp">
     <label class="flex items-center gap-3 mt-3 font-semibold"><input id="cSp" type="checkbox" class="w-5 h-5" style="accent-color:var(--acc)"> Transport Special / Agabaritic</label>
     <label class="lbl" for="cLoad">Încărcare</label><input id="cLoad" class="inp" placeholder="Loc încărcare"><div id="xLoad"></div><button type="button" id="bLoad" class="del" onclick="addX('xLoad','Încărcare')">+ Adaugă încărcare</button>
     <label class="lbl" for="cUnload">Descărcare</label><input id="cUnload" class="inp" placeholder="Loc descărcare"><div id="xUnload"></div><button type="button" id="bUnload" class="del" onclick="addX('xUnload','Descărcare')">+ Adaugă descărcare</button>
@@ -168,6 +169,28 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
   </div>
   <div class="card"><h2 class="hd text-xl font-bold mb-1">Locuri salvate</h2><div id="pList"></div></div>
 </section>
+<!-- SETARI -->
+<section id="t-setari" hidden>
+  <div class="card">
+    <h2 class="hd text-xl font-bold">Sincronizare GitHub</h2>
+    <p class="mut text-sm mt-1">Programele, cursele și locurile se salvează într-un fișier JSON dintr-un depozit privat și se combină între dispozitive. Cronometrul activ rămâne pe dispozitivul unde l-ai pornit.</p>
+    <label class="lbl" for="ghO">Utilizator GitHub</label><input id="ghO" class="inp" autocapitalize="none" autocomplete="off">
+    <label class="lbl" for="ghR">Depozit (repo) privat pentru date</label><input id="ghR" class="inp" autocapitalize="none" autocomplete="off">
+    <label class="lbl" for="ghP">Fișier</label><input id="ghP" class="inp" autocapitalize="none" autocomplete="off">
+    <label class="lbl" for="ghT">Token GitHub (fine-grained)</label><input id="ghT" type="password" class="inp" autocomplete="off">
+    <label class="flex items-center gap-3 mt-3 font-semibold"><input id="ghAuto" type="checkbox" class="w-5 h-5" style="accent-color:var(--acc)"> Sincronizare automată după modificări</label>
+    <button class="btn acc w-full mt-4" onclick="ghNow()">Salvează și sincronizează</button>
+    <button class="btn w-full mt-2" onclick="ghOut()">Șterge tokenul de pe acest dispozitiv</button>
+    <div id="ghStat" class="text-sm mt-3 mut"></div>
+  </div>
+  <div class="card"><details><summary>Cum configurez</summary>
+    <ol class="text-sm mut mt-2" style="list-style:decimal;padding-left:1.2rem">
+      <li>GitHub → New repository → nume <b>trucklog-data</b>, vizibilitate <b>Private</b>.</li>
+      <li>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate. La „Repository access” alege doar <b>trucklog-data</b>, iar la permisiuni pune <b>Contents: Read and write</b>.</li>
+      <li>Copiază tokenul, lipește-l mai sus și apasă „Salvează și sincronizează”.</li>
+      <li>Pe celelalte dispozitive introdu aceleași date.</li>
+    </ol></details></div>
+</section>
 </main>
 
 <div id="sheet"><div id="sheetBody" class="card !mb-0"></div></div>
@@ -177,6 +200,7 @@ summary{cursor:pointer;font-weight:700;color:var(--acc);padding:.3rem 0}
   <button data-t="curse"><span>🚛</span>Curse</button>
   <button data-t="raport"><span>📊</span>Raport</button>
   <button data-t="agenda"><span>📍</span>Agendă</button>
+  <button data-t="setari"><span>⚙️</span>Setări</button>
 </nav>
 
 <script>
@@ -192,11 +216,13 @@ var KEY='trucklog_ro_v1',D;
 function isWk(d){var g=d.getDay();return g===0||g===6}
 function load(){
   var o=null;try{o=JSON.parse(store.get(KEY))}catch(e){}
-  D=Object.assign({shifts:[],trips:[],places:[],active:null,theme:'dark',draft:null},o||{});
+  D=Object.assign({shifts:[],trips:[],places:[],active:null,theme:'dark',draft:null,del:{},gh:null},o||{});
   if(!D.draft)D.draft={from:'',fromC:'',to:'',toC:'',rest:0,type:isWk(new Date())?'W':'L'};
   ['shifts','trips','places'].forEach(function(k){if(!Array.isArray(D[k]))D[k]=[]});
 }
-function save(){try{store.set(KEY,JSON.stringify(D))}catch(e){}}
+function sigNow(){return (D.shifts?D.shifts.length:0)+'|'+(D.trips?D.trips.length:0)+'|'+(D.places?D.places.length:0)+'|'+Object.keys(D.del||{}).length}
+var lastSig='',lastSync=0,syncing=false,syncT;
+function save(){try{store.set(KEY,JSON.stringify(D))}catch(e){}try{var g=sigNow();if(g!==lastSig){lastSig=g;if(D.gh&&D.gh.t&&D.gh.auto!==false)schedSync()}}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function p2(n){return n<10?'0'+n:''+n}
 function hms(ms){ms=Math.max(0,Math.floor(ms/1000));return p2(Math.floor(ms/3600))+':'+p2(Math.floor(ms%3600/60))+':'+p2(ms%60)}
@@ -219,7 +245,7 @@ $('themeBtn').onclick=function(){D.theme=D.theme==='dark'?'light':'dark';applyTh
 $('nav').onclick=function(e){
   var b=e.target.closest('button');if(!b)return;
   var t=b.getAttribute('data-t');
-  ['pontaj','curse','raport','agenda'].forEach(function(n){$('t-'+n).hidden=n!==t});
+  ['pontaj','curse','raport','agenda','setari'].forEach(function(n){$('t-'+n).hidden=n!==t});
   [].forEach.call($('nav').children,function(x){x.classList.toggle('on',x===b)});
   if(t==='raport')renderReport();
   window.scrollTo(0,0);
@@ -322,7 +348,7 @@ function renderShifts(){
     '<button class="del" onclick="delShift(\''+s.id+'\')">Șterge</button></div>';
   }).join(''):'<div class="empty">Niciun program salvat. Apasă START la începutul turei.</div>';
 }
-window.delShift=function(id){if(!arm(id))return;D.shifts=D.shifts.filter(function(s){return s.id!==id});save();renderShifts();renderReport()};
+window.delShift=function(id){if(!arm(id))return;tomb(id);D.shifts=D.shifts.filter(function(s){return s.id!==id});save();renderShifts();renderReport()};
 $('mSp').onchange=function(){$('mDims').hidden=!this.checked};
 $('mAdd').onclick=function(){
   var d=$('mDate').value,tm=$('mStart').value,te=$('mEnd').value;
@@ -351,15 +377,15 @@ function renderTrips(){
     '<button class="del" onclick="delTrip(\''+t.id+'\')">Șterge</button></div>';
   }).join(''):'<div class="empty">Nicio cursă salvată. Completează formularul de mai sus.</div>';
 }
-window.delTrip=function(id){if(!arm(id))return;D.trips=D.trips.filter(function(t){return t.id!==id});save();renderTrips()};
+window.delTrip=function(id){if(!arm(id))return;tomb(id);D.trips=D.trips.filter(function(t){return t.id!==id});save();renderTrips()};
 window.addX=function(w,lbl){var c=$(w);if(c.children.length>=2)return;var n=c.children.length+2,i=document.createElement('input');i.className='inp mt-2';i.placeholder=lbl+' '+n;i.setAttribute('aria-label',lbl+' '+n);c.appendChild(i);if(c.children.length>=2)$('b'+w.slice(1)).hidden=true;i.focus()};
 function xs(w){return [].map.call($(w).children,function(i){return i.value.trim()}).filter(Boolean)}
 function clearX(w){$(w).innerHTML='';$('b'+w.slice(1)).hidden=false}
 $('cAdd').onclick=function(){
-  var t={id:uid(),ts:Date.now(),special:$('cSp').checked,load:$('cLoad').value.trim(),unload:$('cUnload').value.trim(),xl:xs('xLoad'),xu:xs('xUnload'),weight:$('cW').value,notes:$('cNotes').value.trim(),L:$('cL').value,Wd:$('cWd').value,H:$('cH').value};
+  var t={id:uid(),ts:(function(d){return(!d||d===ymd(new Date()))?Date.now():new Date(d+'T12:00:00').getTime()+Date.now()%100000})($('cDate').value),special:$('cSp').checked,load:$('cLoad').value.trim(),unload:$('cUnload').value.trim(),xl:xs('xLoad'),xu:xs('xUnload'),weight:$('cW').value,notes:$('cNotes').value.trim(),L:$('cL').value,Wd:$('cWd').value,H:$('cH').value};
   if(!t.load&&!t.unload){toast('Completează încărcarea sau descărcarea');return}
   D.trips.push(t);save();renderTrips();
-  ['cLoad','cUnload','cW','cNotes','cL','cWd','cH'].forEach(function(i){$(i).value=''});$('cSp').checked=false;clearX('xLoad');clearX('xUnload');
+  ['cLoad','cUnload','cW','cNotes','cL','cWd','cH'].forEach(function(i){$(i).value=''});$('cSp').checked=false;clearX('xLoad');clearX('xUnload');$('cDate').value=ymd(new Date());
   toast('Cursă salvată');
 };
 
@@ -390,12 +416,53 @@ function renderPlaces(){
     '<button class="del" onclick="delPlace(\''+p.id+'\')">Șterge</button></div>';
   }).join(''):'<div class="empty">Niciun loc salvat. Adaugă rampe, parcări și servicii pe care le folosești.</div>';
 }
-window.delPlace=function(id){if(!arm(id))return;D.places=D.places.filter(function(p){return p.id!==id});save();renderPlaces()};
+window.delPlace=function(id){if(!arm(id))return;tomb(id);D.places=D.places.filter(function(p){return p.id!==id});save();renderPlaces()};
 $('pAdd').onclick=function(){
   var n=$('pName').value.trim();if(!n){toast('Scrie numele locului');return}
   D.places.push({id:uid(),name:n,type:$('pType').value,addr:$('pAddr').value.trim(),coord:$('pCoord').value.trim(),note:$('pNote').value.trim()});
   save();renderPlaces();$('pName').value='';$('pNote').value='';$('pAddr').value='';$('pCoord').value='';toast('Loc salvat');
 };
+
+/* Sincronizare GitHub */
+function tomb(id){D.del=D.del||{};D.del[id]=Date.now()}
+function schedSync(){clearTimeout(syncT);syncT=setTimeout(function(){sync()},3000)}
+function b64e(s){var b=new TextEncoder().encode(s),r='';for(var i=0;i<b.length;i+=8192)r+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(r)}
+function b64d(s){var r=atob(String(s).replace(/\s/g,'')),b=new Uint8Array(r.length);for(var i=0;i<r.length;i++)b[i]=r.charCodeAt(i);return new TextDecoder().decode(b)}
+function ghUrl(){var c=D.gh;return 'https://api.github.com/repos/'+encodeURIComponent(c.o)+'/'+encodeURIComponent(c.r)+'/contents/'+String(c.p||'data.json').split('/').map(encodeURIComponent).join('/')}
+function ghH(){return {'Authorization':'Bearer '+D.gh.t,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
+function ghStat(t){var e=$('ghStat');if(e)e.textContent=t}
+function ghFill(){var c=D.gh||{};$('ghO').value=c.o||'geanycostache';$('ghR').value=c.r||'trucklog-data';$('ghP').value=c.p||'data.json';$('ghT').value=c.t||'';$('ghAuto').checked=c.auto!==false}
+async function ghErr(r){var m={401:'Token invalid sau expirat',403:'Acces refuzat (verifică permisiunile tokenului)',404:'Depozitul nu există sau tokenul nu are acces la el'};var d='';try{var j=await r.json();d=j.message||''}catch(e){}return (m[r.status]||('Eroare '+r.status))+(d&&!m[r.status]?': '+d:'')}
+async function ghGet(){var r=await fetch(ghUrl(),{headers:ghH(),cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw new Error(await ghErr(r));return r.json()}
+function mergeList(a,b,del){var m={};[].concat(b||[],a||[]).forEach(function(x){if(x&&x.id&&!del[x.id])m[x.id]=x});return Object.keys(m).map(function(k){return m[k]})}
+async function sync(manual){
+  var c=D.gh;if(!c||!c.t||!c.o||!c.r){if(manual)ghStat('Completează utilizatorul, depozitul și tokenul.');return}
+  if(syncing)return;syncing=true;ghStat('Se sincronizează…');
+  try{
+    var ok=false;
+    for(var tr=0;tr<3&&!ok;tr++){
+      var g=await ghGet(),rem={},sha;
+      if(g){sha=g.sha;try{rem=JSON.parse(b64d(g.content))||{}}catch(e){throw new Error('Fișierul din GitHub nu este un JSON valid')}}
+      var del=Object.assign({},rem.del||{},D.del||{});
+      D.del=del;D.shifts=mergeList(D.shifts,rem.shifts,del);D.trips=mergeList(D.trips,rem.trips,del);D.places=mergeList(D.places,rem.places,del);
+      lastSig=sigNow();
+      var out=JSON.stringify({v:1,updated:new Date().toISOString(),shifts:D.shifts,trips:D.trips,places:D.places,del:del});
+      var body={message:'TruckLog sync',content:b64e(out)};if(sha)body.sha=sha;
+      var r=await fetch(ghUrl(),{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},ghH()),body:JSON.stringify(body)});
+      if(r.status===409||r.status===422)continue;
+      if(!r.ok)throw new Error(await ghErr(r));
+      ok=true;
+    }
+    try{store.set(KEY,JSON.stringify(D))}catch(e){}
+    renderShifts();renderTrips();renderPlaces();renderReport();
+    if(ok){lastSync=Date.now();ghStat('Sincronizat la '+hm(Date.now())+' · '+fmtD(ymd(new Date())))}else ghStat('Conflict la salvare. Încearcă din nou.');
+  }catch(e){ghStat(e&&e.name==='TypeError'?'Fără conexiune sau acces blocat către GitHub.':'Eroare: '+(e&&e.message||e))}
+  finally{syncing=false}
+}
+window.ghSave=function(){D.gh={o:$('ghO').value.trim(),r:$('ghR').value.trim(),p:($('ghP').value.trim()||'data.json'),t:$('ghT').value.trim(),auto:$('ghAuto').checked};save()};
+window.ghNow=function(){ghSave();sync(true)};
+window.ghOut=function(){if(!arm('ghout'))return;D.gh=null;save();ghFill();ghStat('Tokenul a fost șters de pe acest dispozitiv.')};
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&D&&D.gh&&D.gh.t&&Date.now()-lastSync>30000)sync()});
 
 /* Instalare: manifest inline */
 try{
@@ -407,10 +474,11 @@ try{
 /* Pornire */
 function init(){
   try{load()}catch(e){D={shifts:[],trips:[],places:[],active:null,theme:'dark',draft:{from:'',to:'',pause:45,type:'L'}}}
-  $('rMonth').value=ymd(new Date()).slice(0,7);
-  $('mDate').value=ymd(new Date());
-  applyTheme();syncFields();renderToggle();renderShifts();renderTrips();renderPlaces();renderReport();tick();
+  lastSig=sigNow();$('rMonth').value=ymd(new Date()).slice(0,7);
+  $('mDate').value=ymd(new Date());$('cDate').value=ymd(new Date());
+  applyTheme();ghFill();syncFields();renderToggle();renderShifts();renderTrips();renderPlaces();renderReport();tick();
   setInterval(tick,1000);
+  if(D.gh&&D.gh.t)setTimeout(function(){sync()},1200);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
